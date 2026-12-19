@@ -1,0 +1,102 @@
+.lesson-figure[data-figure="gold-foil"] {
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  background:#f6efe7;
+}
+.scattering-bench {
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,0.9fr);
+  grid-template-areas:"stage controls" "stage result";
+  grid-template-rows:auto 1fr;
+  gap:12px 22px;
+}
+.scattering-stage { grid-area:stage; min-width:0; }
+.scattering-stage svg { display:block; width:100%; height:auto; padding:5px; }
+.scattering-layout-key {
+  margin:2px 0 0;
+  color:#654d58;
+  font-size:14px;
+  text-align:center;
+}
+.scattering-controls { grid-area:controls; align-self:start; }
+.scattering-controls > p {
+  margin:0 0 6px;
+  color:var(--resume-ink);
+  font-weight:650;
+  font-size:14px;
+}
+.scattering-controls .lesson-experiment-options { margin:0; }
+.scattering-controls .lesson-experiment-options button {
+  max-width:100%;
+  white-space:normal;
+  text-align:left;
+  line-height:1.25;
+}
+.scattering-result {
+  margin:0;
+  color:var(--resume-ink);
+  font-size:15px;
+  line-height:1.5;
+}
+.scattering-readout { grid-area:result; min-width:0; }
+.scattering-close-up {
+  max-width:100%;
+  margin-top:12px;
+  padding-left:10px;
+  border-left:1px dashed #896592;
+  color:var(--resume-ink);
+  font-size:14px;
+  line-height:1.4;
+}
+.scattering-close-up p { margin:0; }
+.scattering-close-title { font-weight:650; }
+.scattering-close-up svg { display:block; width:min(100%, 194px); height:auto; margin:3px 0; }
+.scattering-zoom-area {
+  fill:none;
+  stroke:#775482;
+  stroke-width:5;
+  stroke-dasharray:9 6;
+}
+.scattering-close-path {
+  fill:none;
+  stroke:var(--scatter-ink);
+  stroke-width:1.35;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.scattering-nucleus circle { fill:#e9be70; stroke:#6b4323; stroke-width:.9; }
+.scattering-nucleus path { fill:none; stroke:#5e391d; stroke-width:1.1; stroke-linecap:round; }
+.scattering-screen { transform-box:view-box; transition:transform .2s ease-out; }
+.scattering-sighting { animation:scattering-reveal .12s .2s ease-out both; }
+.scattering-trace {
+  fill:none;
+  stroke:var(--scatter-ink);
+  stroke-width:7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.scattering-flash-ring { fill:#ffeab2; opacity:.74; }
+.scattering-flash-core { fill:#fff5d2; stroke:var(--scatter-ink); stroke-width:4; }
+@keyframes scattering-reveal {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+@media (max-width:700px) {
+  .scattering-bench {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"controls" "stage" "result";
+    grid-template-rows:auto;
+    gap:8px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .scattering-screen { transition:none; }
+  .scattering-sighting { animation:none; }
+}
+@media (forced-colors:active) {
+  .scattering-trace, .scattering-close-path, .scattering-zoom-area { stroke:CanvasText; }
+  .scattering-flash-ring { fill:Canvas; }
+  .scattering-flash-core { fill:Highlight; stroke:CanvasText; }
+  .scattering-nucleus circle { fill:Canvas; stroke:CanvasText; }
+  .scattering-nucleus path { stroke:CanvasText; }
+}

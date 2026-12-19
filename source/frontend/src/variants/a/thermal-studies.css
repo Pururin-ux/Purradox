@@ -1,0 +1,143 @@
+.lesson-figure:is([data-figure="thermometer-trial"], [data-figure="thermal-gas-speed"], [data-figure="rail-joint"], [data-figure="expansion-plate"], [data-figure="thermal-overflow"]) {
+  padding:0;
+  background:transparent;
+}
+
+.thermal-thermometer, .thermal-plate, .thermal-rails, .thermal-quantities, .thermal-overflow {
+  --thermal-ink:#45334f;
+  --thermal-muted:#6e5d78;
+  --thermal-line:#d9cbdc;
+  --thermal-warm:#9d4b32;
+  color:var(--thermal-ink);
+}
+
+.thermal-thermometer, .thermal-plate { width:100%; max-width:650px; border-block:1px solid var(--thermal-line); padding-block:13px; }
+.thermal-thermometer h3, .thermal-plate h3 { font-size:1.1rem; line-height:1.35; margin:0 0 .55em; }
+.thermal-thermometer-stage { display:grid; grid-template-columns:83px minmax(0,1fr); gap:clamp(9px,3vw,24px); align-items:center; }
+.thermal-gauge { position:relative; width:83px; height:192px; }
+.thermal-gauge svg { display:block; width:76px; height:192px; }
+.thermal-thermometer-outline { display:none; fill:none; stroke:currentColor; stroke-width:1.5; }
+.thermal-column { stroke:#b24136; stroke-width:2.8; stroke-linecap:round; }
+.thermal-column-bulb { fill:#b24136; stroke:#8f392f; stroke-width:.75; }
+.thermal-scale-mark { stroke:var(--thermal-muted); stroke-width:1; }
+.thermal-tick { position:absolute; left:51px; transform:translateY(-50%); font-size:.84rem; line-height:1; font-variant-numeric:tabular-nums; }
+.thermal-thermometer-data dl { margin:0; }
+.thermal-thermometer-data dl > div { padding:.45em 0; }
+.thermal-thermometer-data dl > div + div { border-top:1px solid var(--thermal-line); }
+.thermal-thermometer-data dt, .thermal-plate-readings dt { color:var(--thermal-muted); font-size:.86rem; line-height:1.35; }
+.thermal-thermometer-data dd, .thermal-plate-readings dd { margin:.13em 0 0; font-size:1.22rem; font-weight:650; line-height:1.25; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.thermal-warm-value { color:var(--thermal-warm); }
+.thermal-thermometer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.48em .75em; margin-top:.45em; }
+.thermal-choice { display:grid; gap:4px; padding:2px; }
+.thermal-time-choice { flex:1 1 220px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.thermal-plate-choice { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:.4em; }
+.thermal-choice .thermal-option {
+  min-width:0;
+  min-height:44px;
+  padding:4px 2px;
+  border:1px solid transparent;
+  border-radius:9px;
+  color:var(--thermal-ink);
+  font:inherit;
+  font-size:.88rem;
+  line-height:1.23;
+  font-variant-numeric:tabular-nums;
+  white-space:normal;
+}
+.thermal-choice .thermal-option:hover { background:#f5edf5; }
+.thermal-choice .thermal-option[data-state="checked"] { background:#f2e5ed; border-color:#b28ba7; }
+.thermal-choice .thermal-option:focus-visible, .thermal-replay:focus-visible { outline:2px solid #754780; outline-offset:2px; }
+.thermal-thermometer .thermal-replay {
+  min-height:44px;
+  height:auto;
+  max-width:100%;
+  white-space:normal;
+  border:1px solid #d2ac94;
+  border-radius:11px;
+  background:#fcf0e4;
+  color:#603a36;
+  box-shadow:0 2px 0 #e6c7b5;
+  transition:background-color 140ms, box-shadow 140ms, transform 140ms;
+}
+.thermal-replay-label { display:grid; text-align:center; line-height:1.25; }
+.thermal-replay-label > span { grid-area:1/1; }
+.thermal-replay-label > [data-hidden] { visibility:hidden; }
+.thermal-thermometer .thermal-replay:not([aria-disabled]):hover { background:#ffead7; }
+.thermal-thermometer .thermal-replay:not([aria-disabled]):is(:active,[data-touch-pressed]) {
+  background:#f1dbc7;
+  box-shadow:0 1px 0 #d9b49e, inset 0 1px 2px #e4c6b4;
+  transform:translateY(1px);
+}
+.thermal-replay[aria-disabled="true"] { cursor:wait; opacity:.78; }
+
+.thermal-rails { --thermal-rail-ink:#3f676b; }
+.thermal-rail-row[data-moves] { --thermal-rail-ink:#8f492e; }
+.thermal-rail-row[data-moves] .thermal-rail-metal { filter:sepia(.25) saturate(1.22); }
+.thermal-gap-line, .thermal-rail-reference, .thermal-rail-system { fill:none; stroke:var(--thermal-rail-ink); stroke-width:1.55; vector-effect:non-scaling-stroke; }
+.thermal-rail-reference { stroke:var(--thermal-muted); stroke-dasharray:3 4; }
+.thermal-rail-system { display:none; }
+
+.thermal-plate-stage { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:.35em .55em; align-items:center; }
+.thermal-plate-drawing { display:block; width:100%; max-width:275px; overflow:visible; }
+.thermal-plate-piece { transform:scale(var(--thermal-plate-scale)); transform-box:view-box; transition:transform 260ms ease-out; }
+.thermal-plate-system { display:none; fill:Canvas; stroke:CanvasText; stroke-width:1.4; }
+.thermal-plate-drawing[data-tone="warm"] .thermal-art { filter:sepia(.52) saturate(1.22) brightness(1.08); }
+.thermal-plate-drawing[data-tone="cool"] .thermal-art { filter:saturate(1.18) hue-rotate(8deg); }
+.thermal-guide-halo, .thermal-guide-ink {
+  fill:none;
+  stroke-dasharray:3.5 3.5;
+  stroke-linecap:round;
+  vector-effect:non-scaling-stroke;
+}
+.thermal-guide-halo { stroke:#fff2dc; stroke-width:3; }
+.thermal-guide-ink { stroke:#51405d; stroke-width:1.2; }
+.thermal-plate-readings { margin:0; }
+.thermal-plate-readings > div + div { margin-top:.55em; }
+.thermal-plate-readings dd { font-size:1rem; }
+
+.thermal-quantities { width:100%; max-width:470px; }
+.thermal-quantity + .thermal-quantity { margin-top:.65em; }
+.thermal-quantity > div:first-child { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.15em .9em; font-size:.94rem; line-height:1.32; }
+.thermal-quantity b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.thermal-comparison-bar { height:7px; margin-top:.3em; border-left:1px solid var(--thermal-muted); background:#f4eaf0; }
+.thermal-comparison-bar span { display:block; height:100%; background:#ad6549; border-radius:0 3px 3px 0; }
+.thermal-comparison-bar [data-second] { background:#7473a4; }
+.thermal-overflow { display:grid; grid-template-columns:minmax(58px,1fr) minmax(0,2.4fr); align-items:center; gap:.35em 1em; width:100%; max-width:510px; }
+.thermal-overflow img { display:block; max-width:100%; width:100%; height:auto; }
+.thermal-overflow-data > p { margin:.7em 0 0; color:var(--thermal-warm); font-size:1.03rem; line-height:1.3; }
+
+@media (max-width:390px) {
+  .thermal-plate-stage { grid-template-columns:minmax(0,1fr); }
+  .thermal-plate-drawing { max-width:214px; margin-inline:auto; }
+  .thermal-plate-readings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .thermal-plate-readings > div + div { margin-top:0; }
+  .thermal-plate-readings dd { white-space:normal; }
+  .thermal-overflow img { width:min(100%, 76px); justify-self:center; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .thermal-plate-piece { transition:none; }
+  .thermal-thermometer .thermal-replay { transition:none; }
+  .thermal-thermometer .thermal-replay:not([aria-disabled]):is(:active,[data-touch-pressed]) { transform:none; }
+}
+
+@media (forced-colors:active) {
+  .thermal-thermometer, .thermal-plate, .thermal-rails, .thermal-quantities, .thermal-overflow, .thermal-rail-row[data-moves] {
+    --thermal-ink:CanvasText;
+    --thermal-muted:CanvasText;
+    --thermal-line:CanvasText;
+    --thermal-warm:CanvasText;
+    --thermal-rail-ink:CanvasText;
+  }
+  .thermal-rail-system, .thermal-plate-system, .thermal-thermometer-outline { display:block; }
+  .thermal-art, .thermal-guide-halo { display:none; }
+  .thermal-thermometer-outline, .thermal-scale-mark, .thermal-column { stroke:CanvasText; }
+  .thermal-column-bulb { fill:CanvasText; stroke:CanvasText; }
+  .thermal-guide-ink { stroke:CanvasText; }
+  .thermal-choice .thermal-option[data-state="checked"] { border-color:CanvasText; text-decoration:underline; text-decoration-thickness:.11em; text-underline-offset:.18em; }
+  .thermal-choice .thermal-option:focus-visible, .thermal-replay:focus-visible { outline-color:Highlight; }
+  .thermal-thermometer .thermal-replay { border-color:ButtonText; }
+  .thermal-thermometer .thermal-replay:not([aria-disabled]):is(:active,[data-touch-pressed]) { background:Highlight; color:HighlightText; }
+  .thermal-comparison-bar span { forced-color-adjust:none; background:CanvasText; }
+  .thermal-comparison-bar [data-second] { background:Canvas; border:1px solid CanvasText; }
+}

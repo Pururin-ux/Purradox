@@ -1,0 +1,43 @@
+.lc-plot {
+  width: 100%;
+  max-width: 29rem;
+  margin-inline: auto;
+  color: var(--resume-ink);
+  font-variant-numeric: tabular-nums;
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+.lc-comparison p { margin: 0 0 8px; text-align: center; }
+.lc-traces, .lc-peaks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lc-traces button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: var(--r-1);
+  color: var(--lc-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent);
+}
+.lc-traces button span { display: inline-flex; gap: 6px; align-items: center; }
+.lc-traces button span::before { content: ""; width: 18px; border-top: 2px solid; }
+.lc-traces button + button span::before { border-top-style: dashed; }
+.lc-traces button[data-state="checked"] {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.lc-traces button:focus-visible { outline: 2px solid; outline-offset: 3px; }
+.lc-time { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
+.lc-peaks { text-align: center; }
+.lc-peaks strong { display: block; color: var(--resume-wine); }
+.lc-plot strong { font-size: 1.125rem; font-weight: 650; }
+.lc-slider { height: 44px; }
+.lc-slider [data-slider-range] { background: var(--resume-wine); }
+.lc-slider [role="slider"] { width: 21px; height: 21px; border: 2px solid var(--resume-wine); background: var(--page, white); }
+@media (prefers-reduced-motion: no-preference) {
+  .lc-trace { transition: opacity 240ms ease; }
+  .lc-span { transition: width 240ms ease, fill 240ms ease; }
+  .lc-traces button { transition: background-color 200ms ease, box-shadow 200ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-slider [role="slider"] { transition: none; }
+}

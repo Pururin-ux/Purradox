@@ -20,7 +20,7 @@
   display:block; max-width:67ch; margin:13px auto 0; padding:0 5px; background:transparent; color:#615460; font-size:14px; line-height:1.5; }
 .mirror-plate { container-type:inline-size; width:100%; min-width:0; background:transparent; }
 .mirror-optics { padding:3px 0 0; }
-.mirror-optics > svg { display:block; width:100%; height:auto; max-height:348px; overflow:visible; }
+.mirror-viewport > svg { display:block; width:100%; height:auto; max-height:348px; overflow:visible; }
 .mirror-optics svg text { font-family:var(--resume-type,Onest,sans-serif); }
 .mirror-dimension { fill:none; stroke:#a9979c; stroke-width:.75; }
 .mirror-axis { fill:none; stroke:#968996; stroke-dasharray:3 4; stroke-width:1; }
@@ -34,7 +34,7 @@
 .mirror-optics .mirror-focus-point text,.mirror-optics .mirror-names text { font-family:var(--optics-note); font-weight:500; font-size:17px; fill:var(--optics-ink);
   stroke:var(--optics-paper); paint-order:stroke; stroke-width:2.5px; }
 .mirror-names text:first-child { fill:#914225; }.mirror-names text:nth-child(2) { fill:#25695e; }
-.mirror-optics .mirror-scale text { font:10px var(--optics-mono); fill:#675965; }
+.mirror-optics .mirror-scale text { font:13px var(--optics-mono); fill:#675965; }
 .mirror-optics .mirror-focus-point text { font:600 12px var(--optics-mono); }
 .mirror-legend { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:4px 18px; margin:4px 2px 0;
   color:#514353; font:500 clamp(12px,2.3cqw,14px)/1.45 var(--resume-type,Onest,sans-serif); }
@@ -43,6 +43,40 @@
 .mirror-legend span:nth-child(n+2) i { border-color:var(--optics-green); }.mirror-legend span:nth-child(3) i { border-top-style:dashed; }
 .lesson-figure[data-figure="spherical-mirror"] { margin-block:18px; }
 .lesson-figure[data-figure="spherical-mirror"] .lesson-mirror-experiment { padding:0; }
+.mirror-setting { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; color:var(--optics-ink); font-size:14px; }
+.mirror-setting-distance { margin:7px 0 0; }
+.mirror-focal { margin-inline:4px; font-variant-numeric:tabular-nums; }
+.mirror-optics[data-comparison] .mirror-legend { font-size:14px; }
+.mirror-optics[data-comparison] :is(.mirror-names,.mirror-focus-point,.mirror-scale) text {
+  font:650 18px var(--resume-type,Onest,sans-serif);
+}
+.mirror-symbols {
+  display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; margin:6px 0 0;
+  color:var(--optics-ink); font-size:14px;
+}
+.mirror-symbols span:first-child b { color:var(--optics-copper); }
+.mirror-symbols span:last-child b { color:var(--optics-green); }
+.mirror-plate:has([data-comparison]) + .mirror-readout { margin-top:10px; }
+.lesson-mirror-experiment .mirror-readout dl { display:flex; flex-wrap:wrap; }
+.lesson-mirror-experiment .mirror-readout dl > div { flex:1 1 min-content; }
+.mirror-readout .mirror-image-description { font-weight:500; }
+.mirror-zoom { display:none; }
+.mirror-zoom button {
+  height:auto; min-height:44px; max-width:100%; padding-inline:12px; border-radius:var(--r-1);
+  border-color:#d7cadf; background:#f8f2fa; color:var(--optics-ink); line-height:1.25; white-space:normal; text-align:left;
+}
+.mirror-zoom button:is(:hover,[aria-expanded="true"]) { background:#ebe0f0; }
+.mirror-viewport:focus-visible { outline:2px solid var(--resume-wine); outline-offset:2px; }
+@container (max-width:500px) {
+  .mirror-zoom { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin:6px 0; font-size:14px; }
+  .mirror-viewport[data-enlarged="true"] {
+    overflow-x:auto;
+    border-radius:var(--r-1);
+    background:#f6f1f8;
+    scrollbar-color:#91769e #ebe2ed;
+  }
+  .mirror-viewport[data-enlarged="true"] > svg { width:max(440px,125%); max-width:none; max-height:none; }
+}
 @media (max-width:760px) {
   .mirror-reading-head { grid-template-columns:1fr; gap:12px; padding:22px 0 18px; }
   .mirror-reading-head img { width:min(90%,360px); }
@@ -55,6 +89,7 @@
 @container (max-width:370px) {
   .mirror-optics .mirror-names text { font-size:19px; }
   .mirror-optics .mirror-focus-point text { font-size:14px; }
-  .mirror-optics .mirror-scale text { font-size:12px; }
+  .mirror-optics .mirror-scale text { font-size:16px; }
+  .mirror-optics[data-comparison] :is(.mirror-names,.mirror-focus-point,.mirror-scale) text { font-size:26px; }
   .mirror-legend { gap:4px 12px; }
 }

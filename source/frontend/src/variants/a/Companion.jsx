@@ -1,18 +1,11 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { Cat } from "lucide-react";
 import { useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CAT_NAME } from "@/lib/returnVoice";
 import { COMPANION_RIGS } from "@/lib/companionRig";
 import { createCompanionRenderer } from "@/lib/companionRenderer";
-
-const motionPreference = () => window.matchMedia?.("(prefers-reduced-motion: reduce)");
-const prefersReducedMotion = () => motionPreference()?.matches ?? false;
-function subscribeToReducedMotion(update) {
-  const preference = motionPreference();
-  preference?.addEventListener?.("change", update);
-  return () => preference?.removeEventListener?.("change", update);
-}
 
 export function CatName() {
   return <span className="companion-name" title="Мефистофель, кот">{CAT_NAME}<Cat aria-hidden="true" /></span>;
@@ -24,7 +17,7 @@ export function CompanionText({ text }) {
 }
 
 export function CompanionPortrait({ className }) {
-  const reduceMotion = useSyncExternalStore(subscribeToReducedMotion, prefersReducedMotion);
+  const reduceMotion = useReducedMotion();
   const figure = useRef(null);
   const image = useRef(null);
   const lids = useRef(null);

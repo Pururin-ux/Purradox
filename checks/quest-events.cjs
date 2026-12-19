@@ -64,13 +64,14 @@ function environment(storage) {
       if (name === '@/lib/sound') return { useSfx: () => () => {}, haptic: () => {} };
       if (name === '@/lib/hooks') return { useCtVariant: () => ({ data: ctData }), submitCt: async () => ({ correct: 0, review: [] }), submitVariant: () => async () => ({ correct: 0, review: [] }), checkLesson: async () => ({}) };
       if (name === './ShellA') return { ShellA: Fragment, LoadingA: silent };
-      if (name === './Companion') return { CompanionPortrait: silent };
+      if (name === './Chars') return { Char: silent, Avatar: silent, Bubble: silent };
+      if (name === './Scene') return { Scene: silent };
       if (name === '@/components/shared/Tex') return { Rich: ({ text }) => React.createElement(React.Fragment, null, text), Tex: silent, Equation: silent };
       if (name === 'framer-motion') return { useReducedMotion: () => true, useInView: () => false };
       return name.startsWith('@/') ? load('src/' + name.slice(2)) : name.startsWith('.') ? load(path.resolve(path.dirname(filename), name)) : req(name);
     };
     vm.runInNewContext(code, { module, exports: module.exports, require: resolve, console,
-      localStorage: env.storage, window, document, Node: window.Node, Date: Clock, performance, ResizeObserver,
+      localStorage: env.storage, window, document, Date: Clock, performance, ResizeObserver,
       requestAnimationFrame: () => 0, cancelAnimationFrame: () => {},
       setInterval: cb => { timers.set(++timer, cb); return timer; }, clearInterval: id => timers.delete(id),
     }, { filename });

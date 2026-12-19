@@ -1,0 +1,128 @@
+.lesson-figure:is([data-figure="hydrogen-isotopes"], [data-figure="mass-difference"]) {
+  grid-template-columns:minmax(0,1fr);
+  background:#f7f0e9;
+}
+.lesson-figure[data-figure="mass-difference"] { max-width:540px; }
+.isotope-study { color:var(--resume-ink); }
+.isotope-choices { margin:0 0 10px; }
+.isotope-choices > button {
+  max-width:100%;
+  white-space:normal;
+  line-height:1.25;
+}
+.isotope-observation {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,0.88fr);
+  align-items:center;
+  gap:10px 24px;
+}
+.isotope-model {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(8px, 2vw, 24px);
+  min-width:0;
+}
+.isotope-tiles {
+  position:relative;
+  flex:0 1 148px;
+  min-width:105px;
+  height:120px;
+}
+.isotope-tile {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  transform:translate(var(--tile-x), var(--tile-y));
+  transition:transform 180ms ease-out, opacity 140ms ease-out;
+}
+.isotope-tile[data-visible="false"] { opacity:0; }
+.isotope-tile > img, .isotope-tile > span { grid-area:1 / 1; }
+.isotope-tile > img { width:clamp(42px, 12vw, 64px); height:auto; }
+.isotope-tile > span { font-size:22px; font-weight:750; }
+.nuclide-symbol {
+  display:inline-grid;
+  grid-template-columns:auto auto;
+  align-items:center;
+  gap:4px;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.nuclide-indices {
+  display:grid;
+  gap:3px;
+  text-align:right;
+  font-size:var(--nuclide-index,13px);
+  font-weight:650;
+  line-height:1.2;
+}
+.nuclide-element { font-size:var(--nuclide-element,29px); font-weight:620; }
+.isotope-model .nuclide-symbol { --nuclide-index:20px; --nuclide-element:52px; }
+.isotope-model .nuclide-indices { gap:5px; }
+.isotope-model [data-mass-number] { color:var(--resume-wine); }
+.isotope-model [data-charge-number] { color:#85471e; }
+.isotope-counts > dl { margin:0; font-size:15px; font-variant-numeric:tabular-nums; }
+.isotope-counts dl > div {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  align-items:baseline;
+  padding:5px 0;
+  border-bottom:1px solid #dacbd3;
+}
+.isotope-counts dd { margin:0; font-weight:680; }
+
+.mass-comparison-units { margin:0 0 4px; color:var(--resume-muted); font-size:14px; }
+.mass-comparison { margin:0; color:var(--resume-ink); font-size:15px; font-variant-numeric:tabular-nums; }
+.mass-comparison > div {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:2px 16px;
+  padding:7px 0;
+  border-bottom:1px solid #dacbd3;
+}
+.mass-comparison dt { max-width:100%; }
+.mass-comparison dd { margin:0 0 0 auto; font-weight:680; }
+.mass-comparison .free-mass {
+  padding-inline:8px;
+  background:#eee4ef;
+  font-weight:650;
+}
+.mass-difference-button {
+  height:auto;
+  min-height:44px;
+  max-width:100%;
+  margin-top:10px;
+  border-radius:var(--r-1);
+  color:#553965;
+  background:#e1d3e9;
+  white-space:normal;
+}
+.mass-difference-button:hover { background:#eee3f3; }
+.mass-gap p { margin:8px 0 0; color:var(--resume-ink); font-size:15px; line-height:1.45; font-variant-numeric:tabular-nums; }
+.mass-gap .mass-equation { display:flex; flex-wrap:wrap; gap:2px 8px; }
+.mass-equation strong { color:#604174; }
+
+@media (max-width:640px) {
+  .isotope-observation { grid-template-columns:minmax(0,1fr); gap:3px; }
+  .isotope-tiles { height:102px; }
+}
+@media (max-width:420px) {
+  .lesson-figure:is([data-figure="hydrogen-isotopes"], [data-figure="mass-difference"]) { margin-inline:-8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .isotope-tile { transition:none; }
+}
+@media (forced-colors:active) {
+  .isotope-tile > img { opacity:.65; }
+  .isotope-tile > span {
+    padding:0 4px;
+    background:Canvas;
+    color:CanvasText;
+    forced-color-adjust:none;
+  }
+  .isotope-choices > button[data-state="on"] { border:1px solid CanvasText; }
+}

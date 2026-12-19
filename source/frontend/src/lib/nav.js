@@ -1,4 +1,3 @@
-import { BookOpen, Gem, RotateCcw, Store, Target, Timer } from "lucide-react";
 import { LESSON_SLUG } from "@/lib/hooks";
 
 export const LINKS = {
@@ -8,24 +7,42 @@ export const LINKS = {
   trainer: `/trainer/${LESSON_SLUG}`,
   review: "/review",
   shop: "/shop",
+  capsules: "/shop#capsules",
   collection: "/shop?tab=collection",
   ct: "/ct",
 };
 
+export const collectionItem = id => LINKS.collection + "&" + new URLSearchParams({ item:id });
+
 export function practiceReturn({ state }) {
   const catalog = state?.catalog;
-  return catalog?.pathname === LINKS.practice && typeof catalog.search === "string" && catalog.search.startsWith("?")
-    ? { pathname: LINKS.practice, search: catalog.search }
-    : LINKS.practice;
+  if (catalog?.pathname !== LINKS.practice) return LINKS.practice;
+  const search = typeof catalog.search === "string" && catalog.search.startsWith("?") ? catalog.search : "";
+  const hash = typeof catalog.hash === "string" && catalog.hash.startsWith("#course-") ? catalog.hash : "";
+  return search || hash ? { pathname: LINKS.practice, search, hash } : LINKS.practice;
 }
 
-export const NAV = [
-  { to: LINKS.textbook, label: "Учебник", mobileLabel: "Уроки", icon: BookOpen, id: "textbook", mobile: true },
-  { to: LINKS.practice, label: "Тренажёр", mobileLabel: "Задачи", icon: Target, id: "trainer", mobile: true },
-  { to: LINKS.review, label: "Повторение", mobileLabel: "Повтор", icon: RotateCcw, id: "review", mobile: true },
-  { to: LINKS.shop, label: "Магазин", icon: Store, id: "shop", mobile: true },
-  { to: LINKS.collection, label: "Коллекция", mobileLabel: "Полка", icon: Gem, id: "collection", mobile: false },
-  { to: LINKS.ct, label: "ЦТ", icon: Timer, id: "ct-demo", mobile: true },
-];
+export function reviewReturn(id) {
+  return id ? `${LINKS.review}#review-task-${encodeURIComponent(id)}` : LINKS.review;
+}
+
+// A task answers two separate questions. `lessonBlock` is the theory card to open.
+// `practiceTopic` says which tasks train the same thing; a task without one is
+// grouped by its card, as before the two were told apart.
+export const practiceTopicOf = task => task?.practiceTopic || task?.lessonBlock || undefined;
+
+// Check stamps in saved progress keep the practice topic of the answered task in a
+// field named `lessonBlock` (see saveLearningResult). It is a kinship key from the day
+// of the answer and may no longer be a card id: compare it, never link to theory with it.
+export const savedPracticeTopic = mark => mark?.lessonBlock || undefined;
+
+export function sharesPracticeTopic(task, other) {
+  const topic = practiceTopicOf(task);
+  return Boolean(topic && topic === practiceTopicOf(other) && task.id !== other.id);
+}
+
+export function sharesPracticeRule(task, other) {
+  return sharesPracticeTopic(task, other) && Boolean(task.practiceGroup && task.practiceGroup === other.practiceGroup);
+}
 
 export const TG_PLACEHOLDER = "[ссылка на ТГК]";

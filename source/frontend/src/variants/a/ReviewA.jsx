@@ -1,11 +1,12 @@
-import { Link } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen, CircleAlert, RotateCcw } from "lucide-react";
 import { ShellA } from "./ShellA";
 import { Rich } from "@/components/shared/Tex";
 import { VtGraph } from "@/components/shared/VtGraph";
-import { LINKS } from "@/lib/nav";
-import { plural } from "@/lib/format";
-import { dayKey, mistakeGiven, mistakeTime, useGame } from "@/lib/game";
+import { LINKS, reviewReturn, savedPracticeTopic, sharesPracticeRule } from "@/lib/nav";
+import { answerUnitSuffix, plural, recallTimeLabel } from "@/lib/format";
+import { dayKey, mistakeGiven, RECALL_DELAY_MS, trainerRecallAt, trainerScheduledRecallAt, useGame } from "@/lib/game";
 import { useLegacyReviewMetadata, useReviewItems, useTrainerTasks } from "@/lib/hooks";
 import { canonicalTaskId } from "@/lib/progressIds";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,15 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const taskLink = (task, due = false) => '/trainer/' + task.lessonSlug + '?task=' + encodeURIComponent(task.id) + '&from=review' + (due ? '&recall=' + dayKey() : '');
-
-// Ошибка старше трёх суток (или без метки времени из старых сохранений) —
-// кандидат в «Пора повторить». Свежие промахи живут в отдельной полосе.
-const DUE_MS = 72 * 3600 * 1000;
-const failedAt = (mistakeAt, id) => {
-  const t = Date.parse(mistakeTime(mistakeAt?.[id]));
-  return Number.isNaN(t) ? 0 : t;
-};
+function taskLink(task) {
+  const query = [`task=${encodeURIComponent(task.id)}`, "from=review"];
+  if (task.recallReady) query.push("recall=" + encodeURIComponent(dayKey()));
+  if (task.awaitingRecall) query.push("view=solution");
+  return `/trainer/${task.lessonSlug}?${query.join("&")}`;
+}
 
 // Человеческий вид ответа: для выбора — текст вариантов, для числа — как введено.
 const answerText = (item, value) => {
@@ -45,18 +43,23 @@ const byChapter = list => {
   return groups;
 };
 
-const ReviewTaskRow = ({ task, due }) => <Button asChild variant="ghost" className="review-task" data-testid={`review-task-${task.id}`}>
-  <Link to={taskLink(task, due)}>
+const ReviewTaskRow = ({ task }) => <Button asChild variant="ghost" className="review-task" data-testid={`review-task-${task.id}`}>
+  <Link to={taskLink(task)} id={`review-task-${task.id}`}
+    data-awaiting-recall={task.awaitingRecall || undefined} data-recall-ready={task.recallReady || undefined}>
     <span className="review-task-code">{task.code}</span>
     <small className="review-lesson-name">{task.lessonTitle}</small>
-    <span className="review-task-text"><Rich text={task.text} /></span>
-    <span className="review-task-action"><span>Повторить</span><ArrowRight aria-hidden="true" /></span>
+    <span className="review-task-text"><Rich text={task.text} />
+      {task.awaitingRecall && <span className="review-task-recall">
+        Повтор без подсказки откроется <time dateTime={new Date(task.recallAt).toISOString()}>{recallTimeLabel(task.recallAt)}</time>.
+      </span>}
+    </span>
+    <span className="review-task-action"><span>{task.recallReady ? "Решить без подсказки" : task.awaitingRecall ? "Открыть разбор" : "Повторить"}</span><ArrowRight aria-hidden="true" /></span>
     {task.graph && <span className="review-task-graph"><VtGraph graph={task.graph} theme="study" /></span>}
   </Link>
 </Button>;
 
 const QuizReviewRow = ({ item }) => <Button asChild variant="ghost" className="review-task review-quiz-task" data-testid={`review-task-${item.id}`}>
-  <Link to={"/lesson/" + item.lessonSlug + "?question=" + encodeURIComponent(item.id.slice(5))}>
+  <Link id={`review-task-${item.id}`} to={"/lesson/" + item.lessonSlug + "?question=" + encodeURIComponent(item.id.slice(5))}>
     <span className="review-task-text"><small className="review-lesson-name">{item.lessonTitle} · вопрос из урока</small><Rich text={item.text} /></span>
     <span className="review-task-action"><span>Повторить</span><ArrowRight aria-hidden="true" /></span>
   </Link>
@@ -65,18 +68,19 @@ const QuizReviewRow = ({ item }) => <Button asChild variant="ghost" className="r
 function PreviousAttempt({ item, given }) {
   const answer = answerText(item, given);
   if (answer === null) return null;
+  const unit = answerUnitSuffix(item);
   return <details className="review-history">
     <summary>Прежний ответ</summary>
-    <p><Rich text={answer} />{item.unit ? " " + item.unit : ""}</p>
+    <p><Rich text={answer} />{unit && " " + unit}</p>
   </details>;
 }
 
-const ChapterGroup = ({ group, mistakeAt, recallIds }) => <div className="review-chapter-group">
+const ChapterGroup = ({ group, mistakeAt }) => <div className="review-chapter-group">
   <h3 className="review-chapter">{group.title}</h3>
   <div className="review-task-list">
     {group.items.map(task => {
       const given = mistakeGiven(mistakeAt[task.id], task.revision, task.legacyPositions, task.compatibleRevisions);
-      return <div key={task.id} className="review-record"><ReviewTaskRow task={task} due={recallIds?.has(task.id)} />
+      return <div key={task.id} className="review-record"><ReviewTaskRow task={task} />
         <PreviousAttempt item={task} given={given} />
       </div>;
     })}
@@ -88,7 +92,7 @@ function SpacedPractice({ due, progress }) {
   if (!data) return null;
   const origin = data.tasks.find(task => task.id === due.id);
   if (!origin) return null;
-  const alternative = data.tasks.find(task => task.id !== origin.id && task.lessonBlock === origin.lessonBlock
+  const alternative = data.tasks.find(task => sharesPracticeRule(origin, task)
     && !progress.learningChecks?.[task.id] && !progress.solved.includes(task.id) && !progress.mistakes.includes(task.id));
   const query = alternative ? { task:alternative.id, transfer:origin.id } : { task:origin.id, from:"review", recall:dayKey() };
   return <section className="review-band" aria-label="Повторение после перерыва">
@@ -100,48 +104,86 @@ function SpacedPractice({ due, progress }) {
 
 export default function ReviewA() {
   const progress = useGame();
+  const location = useLocation();
   const { mistakes, mistakeAt = {}, learningChecks = {}, allTaskIds = [] } = progress;
+  const [now, setNow] = useState(Date.now);
+  const focusedRow = useRef(null);
   const dueTopics = new Map();
   for (const [id, mark] of Object.entries(learningChecks)) {
-    if (!mark.independentAt || !mark.lessonBlock) continue;
+    const topic = savedPracticeTopic(mark);
+    if (!mark.independentAt || !topic) continue;
     const slug = id.split(":")[0];
-    const key = slug + ":" + mark.lessonBlock;
+    const key = slug + ":" + topic;
     const at = Math.max(mark.independentAt, mark.recalledAt ?? 0);
     if (!dueTopics.has(key) || at > dueTopics.get(key).at) dueTopics.set(key, { slug, id, at });
   }
-  const due = [...dueTopics.values()].filter(row => row.at <= Date.now() - DUE_MS
-    && (!allTaskIds || allTaskIds.includes(row.id))).sort((a,b) => a.at - b.at)[0];
+  const activeTopics = [...dueTopics.values()].filter(row => !allTaskIds || allTaskIds.includes(row.id));
+  const due = activeTopics.filter(row => row.at <= now - RECALL_DELAY_MS).sort((a,b) => a.at - b.at)[0];
   const review = useReviewItems(mistakes);
   const items = review.data?.items ?? [];
   const taskItems = items.filter(item => !item.id.startsWith("quiz:"));
+  const returnId = location.hash ? items.find(item => reviewReturn(item.id) === LINKS.review + location.hash)?.id : undefined;
+  useEffect(() => {
+    if (!returnId) return;
+    const frame = requestAnimationFrame(() => {
+      const row = document.getElementById(`review-task-${returnId}`);
+      row?.scrollIntoView({ block: "center", behavior: "instant" });
+      row?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.key, returnId]);
   // Older deployed APIs supply the previous answer but omit the task's card metadata.
   const legacyItems = taskItems.filter(item => item.chapter === undefined);
   const metadata = useLegacyReviewMetadata(legacyItems);
   const metadataById = new Map((legacyItems.length ? metadata.data?.tasks ?? [] : []).map(task => [task.id, task]));
   const tasks = taskItems.map(item => {
     const card = metadataById.get(canonicalTaskId(item.id));
-    return card ? { ...card, ...item } : item;
+    const scheduledAt = trainerScheduledRecallAt(progress, item.id);
+    const recallAt = scheduledAt ?? trainerRecallAt(progress, item.id);
+    const recallReady = recallAt !== null && recallAt <= now;
+    const awaitingRecall = scheduledAt !== null && !recallReady;
+    return { ...card, ...item, recallAt, recallReady, awaitingRecall };
   });
+  const nextRecall = Math.min(...[
+    ...tasks.map(task => task.recallAt),
+    ...activeTopics.map(topic => topic.at + RECALL_DELAY_MS),
+  ].filter(at => at > now));
+  useEffect(() => {
+    function refresh() {
+      const active = document.activeElement;
+      focusedRow.current = active?.matches("a.review-task[id]") ? active : null;
+      setNow(Date.now());
+    }
+    const timeout = Number.isFinite(nextRecall)
+      ? window.setTimeout(refresh, Math.min(0x7fffffff, Math.max(0, nextRecall - Date.now())))
+      : undefined;
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [nextRecall, now]);
+  useLayoutEffect(() => {
+    const previous = focusedRow.current;
+    focusedRow.current = null;
+    if (!previous || previous.isConnected || document.activeElement !== document.body) return;
+    const row = document.getElementById(previous.id);
+    row?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    row?.focus({ preventScroll: true });
+  }, [now]);
   const itemById = new Map(items.map(item => [item.id, item]));
   const quizItems = mistakes.map(id => itemById.get(id)).filter(item => item?.id.startsWith("quiz:"));
   const missing = review.data ? mistakes.filter(id => !itemById.has(id)).length : 0;
   const hasMistakes = mistakes.length > 0;
-  const weakChapter = (() => {
-    const counts = {};
-    for (const task of tasks) {
-      const key = task.chapter || task.lessonTitle;
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-    const [chapter, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] ?? [];
-    if (!chapter) return null;
-    const first = tasks.find(task => (task.chapter || task.lessonTitle) === chapter);
-    return { chapter, count: n, task: first };
-  })();
-  const byAge = tasks.map(task => ({ task, time: Math.max(failedAt(mistakeAt, task.id), learningChecks[task.id]?.checkedAt ?? 0) })).sort((a, b) => a.time - b.time);
-  const dueBefore = Date.now() - DUE_MS;
+  const [leadingChapter, secondChapter] = byChapter(tasks).sort((a, b) => b.items.length - a.items.length);
+  const weakChapter = secondChapter && leadingChapter.items.length > secondChapter.items.length ? leadingChapter : null;
+  const byAge = tasks.slice().sort((a, b) => (a.recallAt ?? 0) - (b.recallAt ?? 0));
   const dueTasks = [], recentTasks = [];
-  const recallIds = new Set(byAge.filter(row => row.time > 0 && row.time <= dueBefore).map(row => row.task.id));
-  for (const { task, time } of byAge) (time < dueBefore ? dueTasks : recentTasks).push(task);
+  for (const task of byAge) (task.recallReady || task.recallAt === null ? dueTasks : recentTasks).push(task);
   const metadataError = legacyItems.length > 0 && metadata.isError;
   const fetching = review.isFetching || (legacyItems.length > 0 && metadata.isFetching);
 
@@ -188,13 +230,13 @@ export default function ReviewA() {
         </Alert>}
 
         {review.data && <div className="review-queue" data-testid="review-tasks">
-          {weakChapter && weakChapter.count > 1
-            ? <p className="review-topic" data-testid="review-weak"><span>Больше всего отметок: <strong>{weakChapter.chapter}</strong> ({weakChapter.count})</span> <Link to={taskLink(weakChapter.task, recallIds.has(weakChapter.task.id))}>Открыть задачу<ArrowRight aria-hidden="true" /></Link></p>
+          {weakChapter
+            ? <p className="review-topic" data-testid="review-weak"><span>Больше всего отметок: <strong>{weakChapter.title}</strong> ({weakChapter.items.length})</span> <Link to={taskLink(weakChapter.items[0])}>Открыть задачу<ArrowRight aria-hidden="true" /></Link></p>
             : null}
           {dueTasks.length > 0 && <section className="review-band" aria-label="Пора повторить" data-testid="review-due">
             <h2 className="review-band-title">Пора повторить</h2>
-            <p className="review-band-sub">Прошло больше трёх дней.</p>
-            {byChapter(dueTasks).map(group => <ChapterGroup key={group.title} group={group} mistakeAt={mistakeAt} recallIds={recallIds} />)}
+            <p className="review-band-sub">Попробуй вспомнить ход решения.</p>
+            {byChapter(dueTasks).map(group => <ChapterGroup key={group.title} group={group} mistakeAt={mistakeAt} />)}
           </section>}
           {recentTasks.length > 0 && <section className="review-band" aria-label="Недавние ошибки" data-testid="review-recent">
             <h2 className="review-band-title">Недавние ошибки</h2>

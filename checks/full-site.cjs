@@ -100,3 +100,48 @@ test('models honor units, energy/current balances and the focal boundary',()=>{
   assert.ok(models.lensState(-20,40).b<0);assert.ok(models.lensState(-20,40).magnification>0);
   assert.equal(models.waveState(20,2).wavelength,10);assert.equal(models.waveState(20,2).period,.5);
 });
+
+test('opening one parallel branch preserves the other and changes the source load', () => {
+  for (const [voltage, r1, r2] of [[12, 4, 8], [2, 20, 2], [24, 2, 20]]) {
+    const open = models.circuitState(voltage, r1, r2, true, false);
+    const closed = models.circuitState(voltage, r1, r2, true, true);
+    assert.equal(open.resistance, r1);
+    assert.equal(open.i1, closed.i1);
+    assert.equal(open.i2, 0);
+    assert.equal(open.u1, voltage);
+    assert.equal(open.u2, 0);
+    assert.equal(open.current, closed.i1);
+    assert.ok(Math.abs(closed.current - (closed.i1 + closed.i2)) < 1e-9);
+    assert.ok(closed.resistance < open.resistance);
+  }
+});
+
+test('the two worked lab examples match the initial settings and link to a task in the same lesson', () => {
+  const examples = [
+    ['fields-modern/tonkie-linzy.json', 45, ({ focal, distance }) => models.lensState(focal, distance).b],
+    ['thermal-current/soedineniya-provodnikov.json', 4.5, ({ voltage, r1, r2 }) =>
+      models.circuitState(voltage, r1, r2, true).current],
+  ];
+  for (const [lessonFile, expected, measuredValue] of examples) {
+    const filename = path.resolve(__dirname, '../source/backend/curriculum', lessonFile);
+    const lesson = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    const block = lesson.lesson.blocks.find(item => item.id === 'lab');
+    assert.ok(Math.abs(measuredValue(block.initial) - expected) < 1e-6);
+    assert.ok(block.paragraphs.join(' ').includes(String(expected).replace('.', ',')));
+    assert.ok(lesson.tasks.some(task => task.id === block.practice.taskId));
+  }
+});
+
+test('every lesson has an introduction and experiments work without a forecast', () => {
+  const folder = path.resolve(__dirname, '../source/backend/curriculum');
+  const files = fs.readdirSync(folder, {recursive:true}).filter(file => file.endsWith('.json'));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const {lesson} = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
+    assert.ok(lesson.opening?.length >= 2 && lesson.opening.every(p => p.trim()), file);
+    for (const block of lesson.blocks) {
+      assert.equal(Object.hasOwn(block, 'prediction'), false, file);
+      if (block.kind === 'hook') assert.equal(Object.hasOwn(block, 'question'), false, file);
+    }
+  }
+});

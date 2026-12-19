@@ -26,12 +26,13 @@ function trace(incidence, sample) {
   // Intersect the internal ray with the right face, y - apex.y = √3 (x - apex.x).
   const x = (entry.y - slope * entry.x - apex.y + Math.sqrt(3) * apex.x) / (Math.sqrt(3) - slope);
   const y = entry.y + slope * (x - entry.x);
-  const screenY = y + (screenX - x) * Math.tan((exit - 30) * degree);
-  return { ...sample, x, y, screenY, deviation };
+  const direction = (exit - 30) * degree;
+  const screenY = y + (screenX - x) * Math.tan(direction);
+  return { ...sample, x, y, screenY, direction, deviation };
 }
 
-export function PrismExperiment({ angleThumb }) {
-  const [incidence, setIncidence] = useState(48);
+export function PrismExperiment({ angleThumb, initialAngle = 48, onAngleChange }) {
+  const [incidence, setIncidence] = useState(initialAngle);
   const [announcement, setAnnouncement] = useState("");
   const changedAngle = useRef(false);
   useEffect(() => {
@@ -52,9 +53,13 @@ export function PrismExperiment({ angleThumb }) {
   const incidentX = entry.x - sourceLength * Math.cos(incoming);
   const incidentY = entry.y + sourceLength * Math.sin(incoming);
   const angleArc = `M${nearEntry(28, -incoming)} A28 28 0 0 1 ${nearEntry(28, normal)}`;
+  const red = rays[0];
+  const exitPoint = (distance, angle) => `${red.x + distance * Math.cos(angle)} ${red.y + distance * Math.sin(angle)}`;
+  const deviationArc = `M${exitPoint(34, -incoming)} A34 34 0 0 1 ${exitPoint(34, red.direction)}`;
+  const deviationMid = (red.direction - incoming) / 2;
   return <section className="shop-prism-experiment" aria-labelledby={title}>
     <svg viewBox="0 0 418 230" className="shop-prism-optics" role="img"
-      aria-label="Луч входит слева в стеклянную призму. Угол падения отмечен дугой от пунктирной нормали. Два цветных луча выходят к экрану справа.">
+      aria-label="Дуга слева показывает угол падения от нормали. У выхода пунктир продолжает исходное направление света. Дуга δ показывает, на сколько градусов отклонился красный луч.">
       <defs>
         <linearGradient id={glass} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop stopColor="#b8e4ef" stopOpacity=".47" /><stop offset=".55" stopColor="#a3a4fa" stopOpacity=".11" /><stop offset="1" stopColor="#ba92d6" stopOpacity=".44" />
@@ -77,20 +82,31 @@ export function PrismExperiment({ angleThumb }) {
         <path d={`M${entry.x} ${entry.y}L${ray.x} ${ray.y}L${screenX} ${ray.screenY}`} strokeWidth="6" filter={`url(#${light})`} />
         <path d={`M${entry.x} ${entry.y}L${ray.x} ${ray.y}L${screenX} ${ray.screenY}`} strokeWidth="1.8" strokeLinecap="round" />
       </g>)}
+      <g fill="none" stroke="#ffecca" strokeWidth="1.3" className="shop-prism-deviation">
+        <path d={`M${red.x} ${red.y}L${exitPoint(81, -incoming)}`} strokeDasharray="4 4" strokeOpacity=".7" />
+        <path d={deviationArc} />
+      </g>
+      <text x={red.x + 48 * Math.cos(deviationMid)} y={red.y + 48 * Math.sin(deviationMid)}
+        textAnchor="middle" dominantBaseline="middle" className="shop-prism-deviation-label">δ</text>
       <text x="22" y="30">Белый свет</text><text x="391" y="30" textAnchor="end">Экран</text>
     </svg>
     <div className="shop-prism-controls">
       <h3 id={title}>Отклонение лучей</h3>
       <div className="shop-prism-angle">
         <span>Угол падения</span><output aria-hidden="true">{incidence}°</output>
-        <Slider value={[incidence]} min={42} max={70} step={1} onValueChange={([value]) => { changedAngle.current = true; setIncidence(value); }}
+        <Slider value={[incidence]} min={42} max={70} step={1} onValueChange={([value]) => {
+          changedAngle.current = true;
+          setIncidence(value);
+          onAngleChange?.(value);
+        }}
           thumbProps={{ ref: angleThumb, "aria-label": "Угол падения", "aria-valuetext": `${incidence}° от нормали` }} />
       </div>
       <dl className="shop-prism-readings" aria-label="Отклонение от исходного направления">
         {rays.map(ray => <div key={ray.id} data-ray={ray.id}><dt>{ray.name}<span>{ray.wavelength}</span></dt><dd>{display(ray.deviation)}</dd></div>)}
       </dl>
       <p className="sr-only" role="status">{announcement}</p>
-      <p>Сравни отклонения от исходного направления. Показатели преломления взяты для <a href="https://media.schott.com/api/public/content/41e799d0bf874807a0bb8e702fbb75b5?v=54856406" target="_blank" rel="noreferrer">стекла N-BK7</a>.</p>
+      <p>Пунктир у выхода параллелен падающему лучу. Дуга δ показывает отклонение красного луча.
+        Показатели преломления взяты для <a href="https://media.schott.com/api/public/content/41e799d0bf874807a0bb8e702fbb75b5?v=54856406" target="_blank" rel="noreferrer">стекла N-BK7</a>.</p>
     </div>
   </section>;
 }

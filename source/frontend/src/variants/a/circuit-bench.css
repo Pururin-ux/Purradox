@@ -1,0 +1,276 @@
+.study-lab.lab-circuit { margin-top: 15px; }
+.circuit-workbench { display: grid; gap: 8px; }
+.circuit-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--r-3);
+  background: #f3ebf5;
+  contain: layout paint;
+}
+.circuit-stage > img, .circuit-stage > svg { display: block; width: 100%; height: auto; }
+.circuit-stage-painted { background: #3e2051; }
+.circuit-stage-painted .circuit-painted-parts {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+.circuit-arm { transform: rotate(-47deg); transition: transform 230ms cubic-bezier(.24,.75,.3,1); }
+.circuit-arm[data-closed="true"] { transform: rotate(0); }
+.circuit-contact-light { opacity: .16; transition: opacity 190ms ease; }
+.circuit-contact-light[data-live="true"] { opacity: .82; transition-delay: 120ms; }
+.circuit-bulb-light { opacity: 0; transition: opacity 170ms ease-out; }
+.circuit-bulb-light[data-live="true"] { opacity: 1; }
+.circuit-bulb-light[data-lamp="2"][data-live="true"] { transition-delay: 150ms; }
+.circuit-series-power { opacity: 0; transition: opacity 140ms ease-out; }
+.circuit-series-power[data-live="true"] { opacity: .9; transition-delay: 175ms; }
+.circuit-lamp-trace {
+  fill: none;
+  stroke: #ffe6b3;
+  stroke-linecap: round;
+  stroke-width: 7;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.circuit-lamp-trace[data-live="true"] { opacity: .82; }
+.circuit-lamp-return { stroke: #b8eaff; }
+.circuit-flow {
+  fill: none;
+  stroke: #fff0d2;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.circuit-flow-second { opacity: 0; transition: opacity 210ms ease; }
+.circuit-flow-second[data-live="true"] { opacity: 1; transition-delay: 95ms; }
+.circuit-knife-target {
+  position: absolute;
+  left: 34.7%;
+  top: 35%;
+  width: 16.6%;
+  height: max(25%, 44px);
+  border-radius: var(--r-1);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.circuit-knife-target[data-hint="true"] {
+  left: 29%;
+  top: 25%;
+  width: max(25%, 80px);
+  height: max(36%, 44px);
+}
+.circuit-knife-hint {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .25em .55em;
+  border-radius: 8px;
+  background: #4b2e53;
+  color: #ffefca;
+  font: 580 clamp(12px, 1.5vw, 14px)/1.2 var(--resume-type, system-ui);
+  white-space: nowrap;
+  box-shadow: 0 1px 5px #331c3a60;
+  pointer-events: none;
+}
+.circuit-knife-hint::after {
+  content: "";
+  position: absolute;
+  top: 99%;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: #4b2e53;
+}
+.circuit-stage-painted[data-series="true"] .circuit-knife-target {
+  left: 50%;
+  top: 14%;
+  width: max(21%, 90px);
+  height: max(34%, 44px);
+  transform: translateX(-50%);
+}
+.circuit-stage-painted[data-series="true"] .circuit-knife-hint { top: auto; bottom: 3%; }
+.circuit-stage-painted[data-series="true"] .circuit-knife-hint::after {
+  top: auto;
+  bottom: 99%;
+  border-top-color: transparent;
+  border-bottom-color: #4b2e53;
+}
+@media (hover: hover) {
+  .circuit-knife-target:hover { outline: 2px solid #ffdc9eaa; outline-offset: -2px; }
+}
+.circuit-workbench:has([role="switch"]:focus-visible) .circuit-knife-target {
+  outline: 2px solid #ffe0ab;
+  outline-offset: -2px;
+}
+.circuit-view-select { display: flex; justify-self: start; gap: 3px; }
+.circuit-view-select button {
+  min-height: 44px;
+  padding-inline: 13px;
+  border-radius: var(--r-1);
+  color: #664d78;
+  font-size: 14px;
+}
+.circuit-view-select button[data-state="on"] { background: #eee4f2; color: #59386f; }
+.circuit-control {
+  display: flex;
+  justify-self: end;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  margin-block: -7px;
+  color: var(--resume-muted,#66546e);
+  font-size: 14px;
+}
+.circuit-control label { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.circuit-control [role="switch"] { width: 34px; height: 19px; box-shadow: none; }
+.circuit-control [role="switch"][data-state="unchecked"] { background: #8c7d94; }
+.circuit-control [role="switch"][data-state="checked"] { background: #795a88; }
+.circuit-control [role="switch"] span { width: 15px; height: 15px; box-shadow: none; }
+.circuit-control [role="switch"] span[data-state="checked"] { transform: translateX(15px); }
+.circuit-meter-layer { position: absolute; inset: 0; margin: 0; pointer-events: none; }
+.circuit-meter, .circuit-voltage, .circuit-painted-resistor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font: 650 clamp(13px, 1.8vw, 17px)/1.18 var(--resume-type, system-ui);
+  color: #402744;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.circuit-meter {
+  display: flex;
+  left: var(--meter-x);
+  top: var(--meter-y);
+  align-items: baseline;
+  gap: .38em;
+  padding: .27em .51em;
+  border-radius: .55em;
+  background: #fff2dc;
+  box-shadow: 0 2px 6px #4321432f;
+}
+.circuit-meter dt { color: #624457; font-weight: 520; }
+.circuit-meter[data-meter="total"] { background: #ffe4b3; }
+.circuit-painted-resistor {
+  color: #fff3e6;
+  font-size: clamp(12px, 1.48vw, 15px);
+  text-shadow: 0 1px 3px #341a49;
+}
+.circuit-stage-painted .circuit-voltage { font-size: clamp(11px, 1.5vw, 16px); }
+.circuit-stage-diagram {
+  color: #5a3c6b;
+  background: #f5ecf6;
+}
+.circuit-stage-diagram .circuit-meter { background: #fffaf3; box-shadow: none; }
+.circuit-stage-diagram .circuit-meter[data-meter="total"] { background: #f6e2bf; }
+.circuit-stage-diagram .circuit-voltage { font-weight: 580; }
+.circuit-path, .circuit-symbol {
+  fill: none;
+  stroke: #67477e;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.circuit-path[data-live="false"] { stroke: #947da0; }
+.circuit-path[data-live="true"], .circuit-scheme-knife { stroke: #955849; }
+.circuit-scheme-contact { fill: #955849; }
+.circuit-lamp-symbol circle { fill: #fff9f7; transition: fill 170ms ease-out; }
+.circuit-lamp-symbol[data-lit="true"] circle { fill: #ffe4b3; }
+.circuit-scheme-flow {
+  fill: none;
+  stroke: #6b4c78;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.circuit-scheme-flow .circuit-flow-second { stroke: #955849; }
+.circuit-node { fill: #67477e; }
+.circuit-symbol-text { fill: #543568; font: 650 20px var(--resume-type, system-ui); }
+.circuit-stage-diagram .circuit-knife-target { left: 29%; top: 48%; }
+.circuit-stage-diagram[data-series="true"] .circuit-knife-target { left: 39%; top: 19%; }
+.circuit-stage-diagram .circuit-knife-target:hover,
+.circuit-workbench:has([role="switch"]:focus-visible) .circuit-stage-diagram .circuit-knife-target { outline-color: #875c9c; }
+.circuit-workbench .instrument-settings .lab-controls { gap: 10px; margin-bottom: 14px; }
+.circuit-workbench .lab-modes { gap: 4px; }
+.circuit-workbench .lab-modes button { padding-inline: 10px; }
+.lesson-figure:is([data-figure="branch-break"], [data-figure="series-lamps"], [data-figure="meters"]) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  margin-block: 12px 22px;
+  padding: 0;
+  gap: 4px;
+}
+.lesson-figure:is([data-figure="branch-break"], [data-figure="series-lamps"], [data-figure="meters"]) figcaption {
+  color: var(--resume-muted, #66546e);
+  font-size: 14px;
+}
+.circuit-series-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+}
+.circuit-series-actions p {
+  flex-basis: 220px;
+  flex-grow: 1;
+  margin: 0;
+  color: var(--resume-ink, #45334f);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.circuit-series-actions .circuit-control { margin-inline-start: auto; }
+.circuit-meter-station { background: #482450; }
+.circuit-meter-station .circuit-meter-guides {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.circuit-meter-amps, .circuit-meter-volts { opacity: 0; transition: opacity 180ms ease; }
+.circuit-meter-amps { stroke: #fff3c8; stroke-width: 6; }
+.circuit-meter-leads { stroke-width: 5; opacity: .76; }
+.circuit-meter-volts { stroke: #bcfff1; stroke-width: 6; }
+[data-selected="ammeter"] .circuit-meter-amps, [data-selected="voltmeter"] .circuit-meter-volts { opacity: 1; }
+.circuit-meter-station .circuit-meter-screen, .circuit-hardware-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font: 650 clamp(12px, 2.4vw, 22px)/1 var(--resume-type, system-ui);
+  font-variant-numeric: tabular-nums;
+}
+.circuit-hardware-label { color: #4c2b46; pointer-events: none; }
+.circuit-meter-station .circuit-meter-screen {
+  width: max(15.5%, 44px);
+  min-height: 44px;
+  padding: 0;
+  color: #faead9;
+  border-radius: var(--r-1);
+  background: transparent;
+  transition: color 180ms ease;
+}
+.circuit-meter-station .circuit-meter-screen[aria-pressed="true"] { color: #ffe19f; }
+.circuit-meter-station[data-selected="voltmeter"] .circuit-meter-screen[aria-pressed="true"] { color: #baf6ec; }
+.circuit-meter-station .circuit-meter-screen:hover { color: #fff7de; }
+.circuit-meter-study .lesson-experiment-options { justify-self: start; }
+.circuit-meter-study .lesson-experiment-result { margin: 0; }
+@media (max-width: 660px) {
+  .circuit-stage { border-radius: var(--r-2); margin-inline: -4px; }
+  .circuit-stage-painted[data-series="true"] .circuit-knife-target { height: max(43%, 44px); }
+  .circuit-series-actions p { flex-basis: 100%; min-height: 2.9em; }
+  .circuit-stage-painted .circuit-meter[data-meter="total"] { left: 19%; top: 29%; }
+  .circuit-stage-painted .circuit-meter[data-meter="second"] { left: 76%; top: 70%; }
+  .circuit-stage-diagram .circuit-meter { padding-block: .12em; }
+  .circuit-view-select button { padding-inline: 8px; }
+  .circuit-symbol-text { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circuit-arm, .circuit-flow-second, .circuit-contact-light, .circuit-bulb-light,
+  .circuit-lamp-symbol circle, .circuit-lamp-trace, .circuit-series-power, .circuit-meter-amps, .circuit-meter-volts,
+  .circuit-meter-station .circuit-meter-screen { transition: none; }
+}

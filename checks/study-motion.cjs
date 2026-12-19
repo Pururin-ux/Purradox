@@ -54,23 +54,29 @@ function loadSource(input) {
 }
 
 const { StudyLab } = loadSource(path.join(frontend, 'src/variants/a/StudyLab.jsx'));
+const motionCourse = require('../source/backend/curriculum/mechanics/ravnouskorennoe-dvizhenie.json');
+const motionLab = motionCourse.lesson.blocks.find(block => block.lab === 'motion');
 
-async function withLab(run, reduced = false) {
+const fromRest = { ...motionLab, initial: { startSpeed: 0, acceleration: 2 } };
+async function withLab(run, reduced = false, block = fromRest) {
   now = 0;
   reduce = reduced;
   const host = document.getElementById('root');
   const root = createRoot(host);
   await act(() => root.render(React.createElement(StudyLab, {
-    block: { lab: 'motion', id: 'lab', title: 'Проверь формулу пути' },
+    block,
     lesson: { slug: 'ravnouskorennoe-dvizhenie' },
   })));
   try {
     await run({
       host,
-      slider: index => host.querySelectorAll('[role="slider"]')[index],
-      readout: index => host.querySelectorAll('.lab-readouts dd')[index].firstChild.textContent,
-      async press(index, key, count = 1) {
-        const slider = this.slider(index);
+      slider: title => [...host.querySelectorAll('[role="slider"]')].find(thumb =>
+        document.getElementById(thumb.getAttribute('aria-labelledby'))?.firstChild.textContent === title),
+      readout: title => [...host.querySelectorAll('.lab-motion-readouts > div')]
+        .find(row => row.querySelector('dt').textContent === title).querySelector('dd').firstChild.textContent,
+      distances: () => [...host.querySelectorAll('.lab-motion-intervals dd')].map(item => item.firstChild.textContent),
+      async press(title, key, count = 1) {
+        const slider = this.slider(title);
         for (let i = 0; i < count; i++) {
           await act(() => slider.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true })));
         }
@@ -94,48 +100,50 @@ test('motion lab advances, pauses, resumes, holds its final measurement, then re
     await lab.click(0);
     await lab.frame(100);
     await lab.frame(1100);
-    const playingTime = Number(lab.slider(2).getAttribute('aria-valuenow'));
+    const playingTime = Number(lab.slider('Время').getAttribute('aria-valuenow'));
     assert.equal(playingTime, 2.2, 'the clock advances at twice real time');
     await lab.click(0);
     await lab.frame(2100);
-    assert.equal(Number(lab.slider(2).getAttribute('aria-valuenow')), playingTime);
+    assert.equal(Number(lab.slider('Время').getAttribute('aria-valuenow')), playingTime);
     await lab.click(0);
     await lab.frame(2600);
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '3.2');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '3.2');
     await lab.frame(8000);
     await lab.frame(13000);
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '10');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '10');
     assert.equal(frames.size, 0);
     await lab.click(0);
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '0');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '0');
     await lab.frame(13500);
-    await lab.press(2, 'PageUp');
+    await lab.press('Время', 'PageUp');
     await lab.frame(14000);
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '2', 'manual seeking holds the selected time');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '2', 'manual seeking holds the selected time');
     assert.equal(frames.size, 0);
     await lab.click(1);
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '0');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '0');
     assert.equal(frames.size, 0);
   });
 });
 
 test('braking then reversing stays inside the track, with a zero and a signed velocity', async () => {
   await withLab(async lab => {
-    await lab.press(0, 'ArrowRight', 10);
-    await lab.press(1, 'ArrowLeft', 8);
-    await lab.press(2, 'PageUp', 5);
-    assert.equal(lab.readout(0), '25');
-    assert.equal(lab.readout(1), '0');
+    await lab.press('Начальная скорость', 'ArrowRight', 10);
+    await lab.press('Ускорение', 'ArrowLeft', 8);
+    await lab.press('Время', 'PageUp', 5);
+    assert.equal(lab.readout('Координата'), '25');
+    assert.equal(lab.readout('Весь путь'), '25');
+    assert.equal(lab.readout('Проекция скорости'), '0');
     const point = lab.host.querySelector('.lab-point');
     const plot = point.ownerSVGElement;
     const turningX = Number(point.getAttribute('cx'));
     assert.ok(turningX > 0 && turningX < Number(plot.getAttribute('viewBox').split(' ')[2]));
     assert.equal(plot.querySelector('.lab-direction').getAttribute('visibility'), 'hidden', 'zero velocity has no visible arrow');
-    const labels = [...plot.querySelectorAll('text')].map(label => label.textContent);
-    assert.ok(labels.includes('0, 10'), 'one label groups seconds spent at the same coordinate');
-    await lab.press(2, 'ArrowRight', 10);
-    assert.equal(lab.readout(0), '24');
-    assert.equal(lab.readout(1), '-2');
+    const labels = [...lab.host.querySelectorAll('.lab-motion-time-label')].map(label => label.textContent);
+    assert.ok(labels.includes('0 и 10'), 'one label groups seconds spent at the same coordinate');
+    await lab.press('Время', 'ArrowRight', 10);
+    assert.equal(lab.readout('Координата'), '24');
+    assert.equal(lab.readout('Весь путь'), '26');
+    assert.equal(lab.readout('Проекция скорости'), '-2');
     const arrow = plot.querySelector('.lab-direction');
     assert.match(arrow.getAttribute('d'), /^M[\d.]+ 72H[\d.]+m10 -6l-10 6 10 6$/);
     assert.ok(Number(point.getAttribute('cx')) < turningX);
@@ -144,51 +152,69 @@ test('braking then reversing stays inside the track, with a zero and a signed ve
 
 test('small nonzero velocities show their sign alongside the arrow', async () => {
   await withLab(async lab => {
-    await lab.press(0, 'ArrowRight');
-    await lab.press(1, 'ArrowLeft', 7);
-    await lab.press(2, 'ArrowRight', 7);
-    assert.equal(lab.readout(1), '-0,05');
+    await lab.press('Начальная скорость', 'ArrowRight');
+    await lab.press('Ускорение', 'ArrowLeft', 7);
+    await lab.press('Время', 'ArrowRight', 7);
+    assert.equal(lab.readout('Проекция скорости'), '-0,05');
     assert.ok(lab.host.querySelector('.lab-direction'));
   });
 });
 
-test('closely spaced second labels stay legible on the track', async () => {
+test('the braking example runs immediately and explains a reversal even if playback skips the stop', async () => {
+  await withLab(async lab => {
+    const status = () => lab.host.querySelector('.lab-caption[role=status]').textContent;
+    assert.equal(lab.host.querySelector('.lab-prediction'), null);
+    assert.equal(lab.slider('Начальная скорость').getAttribute('aria-valuenow'), '10');
+    assert.equal(lab.slider('Ускорение').getAttribute('aria-valuenow'), '-2');
+    await lab.click(0);
+    await lab.frame(2400);
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '4.8');
+    assert.match(status(), /движется вправо/);
+    await lab.frame(3100);
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '6.2');
+    assert.match(status(), /5\s*с.*25\s*м.*убывает/);
+    await lab.press('Ускорение', 'ArrowRight', 4);
+    assert.match(status(), /постоянна/);
+    assert.doesNotMatch(status(), /остановилась/);
+    await act(() => lab.host.querySelector('.lab-restore').click());
+    assert.equal(lab.slider('Ускорение').getAttribute('aria-valuenow'), '-2');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '0');
+    assert.equal(frames.size, 0, 'returning to the example cancels the previous clock');
+  }, false, motionLab);
+});
+
+test('the ruler keeps all ticks and labels the selected whole seconds', async () => {
   await withLab(async lab => {
     const plot = lab.host.querySelector('svg[role="img"]');
-    const labels = [...plot.querySelectorAll('text')].filter(label => /^\d+$/.test(label.textContent));
-    assert.equal(plot.querySelectorAll('.lab-tick').length, 11);
+    const ticks = [...plot.querySelectorAll('.lab-tick')].map(tick => tick.getAttribute('cx'));
+    const labels = [...lab.host.querySelectorAll('.lab-motion-time-label')];
+    assert.equal(ticks.length, 11);
     assert.deepEqual(labels.map(label => Number(label.textContent)), [0, 1, 2, 3, 5, 10]);
-    for (const [index, label] of labels.entries()) {
-      for (const other of labels.slice(index + 1)) {
-        if (label.getAttribute('y') !== other.getAttribute('y')) continue;
-        const gap = Math.abs(Number(label.getAttribute('x')) - Number(other.getAttribute('x')));
-        assert.ok(gap >= 18, `${label.textContent} and ${other.textContent} overlap`);
-      }
-    }
+    for (const label of labels) assert.ok(ticks.includes(label.parentElement.dataset.markX));
   });
 });
 
 test('second-by-second path adds both legs of a reversal and remains positive moving left', async () => {
   await withLab(async lab => {
-    assert.equal(lab.readout(2), '1 / 3 / 5');
-    await lab.press(0, 'ArrowRight');
-    await lab.press(1, 'ArrowLeft', 8);
-    assert.equal(lab.readout(2), '0,5 / 2 / 4');
-    await lab.press(0, 'Home');
-    assert.equal(lab.readout(2), '1 / 3 / 5');
-    await lab.press(1, 'ArrowRight', 4);
-    assert.equal(lab.readout(2), '0 / 0 / 0');
+    assert.deepEqual(lab.distances(), ['1', '3', '5']);
+    await lab.press('Начальная скорость', 'ArrowRight');
+    await lab.press('Ускорение', 'ArrowLeft', 8);
+    assert.deepEqual(lab.distances(), ['0,5', '2', '4']);
+    await lab.press('Начальная скорость', 'Home');
+    assert.deepEqual(lab.distances(), ['1', '3', '5']);
+    await lab.press('Ускорение', 'ArrowRight', 4);
+    assert.deepEqual(lab.distances(), ['0', '0', '0']);
   });
 });
 
 test('reduced motion retains manual measurements and reset', async () => {
   await withLab(async lab => {
     assert.equal(lab.host.querySelector('.lab-playback button').disabled, true);
-    await lab.press(2, 'PageUp');
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '1');
-    assert.equal(lab.readout(0), '1');
+    await lab.press('Время', 'PageUp');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '1');
+    assert.equal(lab.readout('Координата'), '1');
     await lab.click(1);
-    assert.equal(lab.slider(2).getAttribute('aria-valuenow'), '0');
+    assert.equal(lab.slider('Время').getAttribute('aria-valuenow'), '0');
     assert.equal(frames.size, 0);
   }, true);
 });

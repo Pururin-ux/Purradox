@@ -1,0 +1,102 @@
+/* Purradox design tokens: the one place where shared values are defined.
+   Loaded first (imported at the top of index.css). Everything sits on :root, so the page and
+   every portal (dialogs, the reward layer) inherit the same values without selector lists.
+   A scope that needs a different value overrides the token in its own file; the scopes that do so
+   are listed at the end of this file. */
+:root {
+  /* Palette */
+  --color-page: #f3edf9;          /* ground behind every study screen */
+  --color-paper: #fffcfa;         /* cards, dialogs, the reading ground */
+  --color-ink: #45334f;           /* text and headings */
+  --color-ink-muted: #6b5574;     /* secondary text, captions */
+  --color-plum: #77519a;          /* accent: links, focus, active marks */
+  --color-plum-soft: #eee4f5;     /* soft accent: quiet fills under chips and secondary controls */
+  --color-lilac: #e9ddf8;         /* selected fill */
+  --color-action-start: #ffdf9f;  /* primary action gradient, start */
+  --color-action-end: #ffc983;    /* primary action gradient, end */
+  --color-action-ink: #553850;    /* text on the action gradient */
+  --color-success: #476b4e;       /* right answer, done */
+  --color-success-soft: #e5f0e3;  /* ground under success */
+  --color-error: #97475e;         /* wrong answer, failure */
+  --color-error-soft: #fae5eb;    /* ground under error */
+  --color-rule: #d7c7e2;          /* hairlines and dividers */
+  --color-scrim: #36234e65;       /* veil behind dialogs */
+
+  /* Type */
+  --font-ui: "Onest", sans-serif; /* the interface family */
+
+  /* Surface radii: four steps. Pills and circles are shapes, not steps. */
+  --r-1: 12px;
+  --r-2: 16px;
+  --r-3: 24px;
+  --r-4: 28px;
+
+  /* Elevation: one ink colour, three levels. */
+  --shadow-1: 0 2px 10px rgba(75, 52, 61, 0.06);
+  --shadow-2: 0 10px 30px rgba(75, 52, 61, 0.13);
+  --shadow-3: 0 26px 70px rgba(40, 28, 40, 0.2);
+  /* Hover step above level 2: an action answers the pointer without a fourth level. */
+  --shadow-lift: 0 14px 36px rgba(75, 52, 61, 0.2);
+  /* Press lip: a control answers a press with a shade under its own top edge. */
+  --shadow-press: inset 0 2px 3px rgba(67, 22, 44, 0.11);
+  /* Edge-anchored panels: level-2 ink and alpha, offset away from the anchored edge. */
+  --shadow-edge: -12px 12px 50px rgba(75, 52, 61, 0.13);
+  /* Warm accent, illustrated storefront only: ink there reads as dirt, the glow ties the button to the art. */
+  --shadow-warm: 0 5px 22px rgba(238, 172, 106, 0.38);
+  --shadow-warm-lift: 0 10px 30px rgba(238, 172, 106, 0.5);
+
+  /* shadcn/Tailwind tokens: HSL triplets, read as hsl(var(--name)) through tailwind.config.js.
+     These names never hold a hex or rgba value. */
+  --background: 270 50% 95%;            /* page */
+  --foreground: 274 21% 25%;            /* ink */
+  --card: 24 100% 99%;                  /* paper */
+  --card-foreground: 274 21% 25%;
+  --popover: 24 100% 99%;               /* paper; no screen renders a popover yet */
+  --popover-foreground: 274 21% 25%;
+  --primary: 271 31% 46%;               /* plum */
+  --primary-foreground: 24 100% 98%;
+  --secondary: 276 46% 93%;             /* soft accent */
+  --secondary-foreground: 274 21% 25%;
+  --muted: 276 46% 93%;                 /* quiet surface */
+  --muted-foreground: 282 14% 43%;
+  --accent: 276 46% 91%;
+  --accent-foreground: 274 21% 25%;
+  --destructive: 343 36% 44%;           /* error; no screen renders a destructive variant yet */
+  --destructive-foreground: 24 100% 98%;
+  --border: 340 20% 85%;
+  --input: 340 20% 82%;
+  --ring: 271 31% 46%;                  /* plum */
+  /* Kit corners (rounded-lg/md/sm) compute to 0 on every study screen today; screens set their
+     own corners with --r-*. Zero keeps that result; give it a step of the scale to adopt kit corners. */
+  --radius: 0px;
+
+  /* Earlier names, kept as aliases so existing rules keep reading them. New code uses the names above. */
+  --resume-bg: var(--color-page);
+  --resume-ink: var(--color-ink);
+  --resume-muted: var(--color-ink-muted);
+  --resume-wine: var(--color-plum);
+  --resume-soft: var(--color-plum-soft);
+  --resume-type: var(--font-ui);
+  --graphic-paper: var(--color-paper);
+  --graphic-lilac: var(--color-lilac);
+  --graphic-leaf: var(--color-success-soft);
+  --graphic-success: var(--color-success);
+  --graphic-error: var(--color-error);
+  --fh: var(--font-ui);
+  --fb: var(--font-ui);
+  --fm: var(--font-ui);
+  --bg: var(--color-page);
+  --text: var(--color-ink);
+  --text2: var(--color-ink-muted);
+  --legacy-muted: var(--color-ink-muted); /* was --muted in a.css; that name now belongs to shadcn */
+  --lamp: var(--color-plum);
+  --line: var(--color-rule);
+
+  /* Earlier values without a counterpart above. Each is still read by a rule, so the value stays as measured. */
+  --graphic-primary: #ffd58a;  /* amber paw on the trainer progress line */
+  --cyan: #9b78b2;             /* selected and focus edge in a.css and game.css */
+  --ok: #557661;               /* right-answer edge in a.css; differs from --color-success */
+  --bad: #a24e60;              /* wrong-answer edge in a.css and the answer error text; differs from --color-error */
+  --ice: #bdebff;              /* calculator readout in a.css */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* overshoot easing of a.css controls */
+}

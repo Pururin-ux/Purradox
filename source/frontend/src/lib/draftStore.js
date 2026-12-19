@@ -149,7 +149,8 @@ function matchesLegacyPlan(value, plan) {
   const ids = [
     value.taskId, value.currentTaskId, plan.quizOrder?.[value.quiz?.idx],
     ...Object.keys(value.answers ?? {}), ...Object.keys(value.results ?? {}),
-    ...Object.keys(value.helpUsed ?? {}), ...Object.keys(value.quiz?.results ?? {}),
+    ...Object.keys(value.helpUsed ?? {}), ...Object.keys(value.helpSources ?? {}), ...Object.keys(value.openedHints ?? {}),
+    ...Object.keys(value.quiz?.results ?? {}),
     ...(Array.isArray(value.flags) ? value.flags : []),
   ];
   return !plan.blocked.some(id => ids.includes(id));

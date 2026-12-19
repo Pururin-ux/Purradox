@@ -1,6 +1,7 @@
 import { withProgressWrite } from "./progressLock";
 import { useSyncExternalStore } from "react";
 import { ARTIFACTS, ART_BY_ID } from "@/lib/artifacts";
+import { isAvatarId } from "./avatars";
 import { prepareProfileExport, replaceProfile } from "./profileTransfer";
 import { GAME_KEY as KEY, PROFILE_KEY, progressStorage } from "./progressStorage";
 import { canonicalProgressId, canonicalQuizId, canonicalTaskId, FIRST_LESSON } from "./progressIds";
@@ -152,7 +153,7 @@ export function validSave(s) {
     completedLessons: isTaskList, completedExams: isTaskList,
     rewardedExams: v => v === null || isTaskList(v),
     examResults: v => isRecord(v) && Object.values(v).every(isExamResult),
-    avatar: v => ["cat","girl","prism","moon"].includes(v),
+    avatar: isAvatarId,
     nickname: v => typeof v === "string" && v.length <= 28,
     ctBest: (v) => v === null || isNumber(v),
     quests: (q) => q === null || (isRecord(q) && isDay(q.day) && isList(q.ids)
@@ -360,7 +361,7 @@ const withShelf = (id) => (state.shelf.length < SHELF_MAX && !state.shelf.includ
 export const unlock = change((id) => {
   if (state.owned.includes(id)) return false;
   set({ owned: [...state.owned, id], shelf: withShelf(id) });
-  fx({ type: "artifact", id });
+  fx({ type: "artifact", id, name: ART_BY_ID[id]?.name });
   return true;
 }, false);
 
@@ -371,11 +372,13 @@ function recordStudyDay() {
   const streak = gap === 1 ? state.streak + 1 : 1;
   const capsules = state.capsules + (streak % 3 === 0 ? 1 : 0);
   set({ streak, lastDay: today, capsules });
-  if (streak % 3 === 0) fx({ type: "capsule", text: `Серия ${streak} дней — капсула в лавке` });
+  fx({ type: "streak", streak });
+  if (streak % 3 === 0) fx({ type: "capsule", text: `Серия ${streak} дней — капсула в лавке`, streak });
   if (streak >= 7) unlock("shard");
 }
 
-export const award = change(({ joules = 0, xp = 0, label = "" }) => {
+// source и id называют причину начисления: "task", "lesson", "quest" или "exam".
+export const award = change(({ joules = 0, xp = 0, label = "", source, id }) => {
   recordStudyDay();
   const nextJoules = addPoints(state.joules, joules);
   const nextXp = addPoints(state.xp, xp);
@@ -383,8 +386,11 @@ export const award = change(({ joules = 0, xp = 0, label = "" }) => {
   const gainedXp = nextXp - state.xp;
   const levels = levelInfo(nextXp).level - levelInfo(state.xp).level;
   set({ joules: addPoints(nextJoules, LEVEL_BONUS * levels), xp: nextXp, capsules: state.capsules + levels });
-  if (gainedJoules || gainedXp) fx({ type: "reward", joules: gainedJoules, xp: gainedXp, label });
-  if (levels > 0) fx({ type: "levelup", level: levelInfo(state.xp).level });
+  if (gainedJoules || gainedXp) fx({ type: "reward", joules: gainedJoules, xp: gainedXp, label, source, id });
+  if (levels > 0) {
+    const { level, title } = levelInfo(state.xp);
+    fx({ type: "levelup", level, title, bonus: state.joules - nextJoules, capsules: levels });
+  }
 });
 
 function trackEvent(ev, n = 1, source) {
@@ -398,14 +404,17 @@ function trackEvent(ev, n = 1, source) {
   const progress = { ...q.progress };
   const seen = { ...q.seen };
   const done = [];
+  const advanced = [];
   defs.forEach((d) => {
     const was = progress[d.id] || 0;
     progress[d.id] = Math.min(d.target, was + n);
     if (source !== undefined) seen[d.id] = [...(seen[d.id] || []), source];
     if (was < d.target && progress[d.id] >= d.target) done.push(d);
+    else if (progress[d.id] > was) advanced.push(d);
   });
   set({ quests: { ...q, progress, seen } });
-  done.forEach((d) => fx({ type: "quest", title: d.title }));
+  advanced.forEach((d) => fx({ type: "quest-progress", id: d.id, title: d.title, progress: progress[d.id], target: d.target }));
+  done.forEach((d) => fx({ type: "quest", id: d.id, title: d.title, reward: d.reward }));
 }
 
 export const track = change(trackEvent);
@@ -438,7 +447,7 @@ export const syncCourseCatalog = change(({ lessonSlugs, taskIds }) => {
 
 export const saveProfile = change(({ avatar, nickname, profileGeneration, expected }) => {
   if (profileGeneration !== undefined && profileGeneration !== generation) return false;
-  if (avatar !== undefined && !["cat", "girl", "prism", "moon"].includes(avatar)) return false;
+  if (avatar !== undefined && !isAvatarId(avatar)) return false;
   if (nickname !== undefined && (typeof nickname !== "string" || nickname.length > 28)) return false;
   const patch = {};
   if (avatar !== undefined && avatar !== state.avatar) patch.avatar = avatar;
@@ -452,9 +461,27 @@ export const saveProfile = change(({ avatar, nickname, profileGeneration, expect
 export const claimQuest = change((id) => {
   const q = questView(state).find((x) => x.id === id);
   if (!q || !q.done || q.claimed) return { ok: false, reason: "unavailable" };
+  const before = state;
   set({ quests: { ...state.quests, claimed: [...state.quests.claimed, id] } });
-  award({ ...q.reward, label: "Квест выполнен" });
-  return { ok: true };
+  award({ ...q.reward, label: "Квест выполнен", source: "quest", id });
+  const gainedJoules = state.joules - before.joules;
+  const joules = Math.min(q.reward.joules, gainedJoules);
+  const level = levelInfo(state.xp).level;
+  const levelCapsules = level - levelInfo(before.xp).level;
+  return {
+    ok: true,
+    gift: {
+      joules,
+      levelBonus: gainedJoules - joules,
+      level: levelCapsules > 0 ? level : null,
+      levelCapsules,
+      streak: state.streak,
+      xp: state.xp - before.xp,
+      balance: state.joules,
+      capsules: state.capsules - before.capsules,
+      artifacts: state.owned.slice(before.owned.length),
+    },
+  };
 }, { ok: false, reason: "storage" });
 
 export const buy = change((id) => {
@@ -465,13 +492,16 @@ export const buy = change((id) => {
   return { ok: true };
 }, { ok: false, reason: "storage" });
 
+export const CAPSULE_JOULES = 300;
+export const availableCapsuleArtifacts = (owned) => ARTIFACTS.filter(art => art.rarity !== "legendary" && !owned.includes(art.id));
+
 export const openCapsule = change(() => {
   if (state.capsules < 1) return null;
   const first = state.opened === 0;
   const base = withCapsuleBonus({ ...state, capsules: state.capsules - 1, opened: state.opened + 1 });
-  const pool = ARTIFACTS.filter((a) => a.rarity !== "legendary" && !state.owned.includes(a.id));
+  const pool = availableCapsuleArtifacts(state.owned);
   if (!pool.length) {
-    const joules = addPoints(state.joules, 300);
+    const joules = addPoints(state.joules, CAPSULE_JOULES);
     const refund = joules - state.joules;
     set({ ...base, joules });
     return { refund, first };
@@ -482,7 +512,7 @@ export const openCapsule = change(() => {
   const from = inTier.length ? inTier : pool;
   const art = from[Math.floor(Math.random() * from.length)];
   set({ ...base, owned: [...base.owned, art.id], shelf: base.shelf.length < SHELF_MAX ? [...base.shelf, art.id] : base.shelf });
-  return { art, first };
+  return { art, first, lastFinding: pool.length === 1 };
 }, null);
 
 export const toggleShelf = change((id, onShelf = !state.shelf.includes(id)) => {
@@ -493,19 +523,50 @@ export const toggleShelf = change((id, onShelf = !state.shelf.includes(id)) => {
   return true;
 }, false);
 
+export const replaceShelfItem = change((id, previousId, slot, profileGeneration) => {
+  if (profileGeneration !== generation || state.shelf.length !== SHELF_MAX || slot < 0
+    || state.shelf.indexOf(previousId) !== slot || !state.owned.includes(id) || state.shelf.includes(id)) {
+    return { ok: false, reason: "shelf-changed" };
+  }
+  const shelf = [...state.shelf];
+  shelf[slot] = id;
+  set({ shelf });
+  return { ok: true };
+}, { ok: false, reason: "storage" });
+
 export const completeLesson = change((joules, slug = FIRST_LESSON) => {
   if (typeof slug !== "string" || !slug.trim()) return false;
   const first = !state.completedLessons.includes(slug);
   if (first) {
     set({ completedLessons: [...state.completedLessons, slug], lessonDone: state.lessonDone || slug === FIRST_LESSON });
     track("lesson");
-    award({ joules, xp: 100, label: "Урок пройден" });
+    award({ joules, xp: 100, label: "Урок пройден", source: "lesson", id: slug });
     if (slug === FIRST_LESSON) unlock("train");
   }
   return first;
 }, null);
 
 export const trainerProgressAt = (state, id) => Math.max(state.trainerCheckedAt?.[id] ?? 0, Date.parse(mistakeTime(state.mistakeAt?.[id])) || 0);
+
+export const RECALL_DELAY_MS = 72 * 3600000;
+
+function recallAfter(checkedAt) {
+  const recallAt = new Date(checkedAt + RECALL_DELAY_MS).getTime();
+  return checkedAt > 0 && Number.isFinite(recallAt) ? recallAt : null;
+}
+
+export function trainerScheduledRecallAt(progress, id) {
+  if (!progress.mistakes.includes(id)) return null;
+  const mark = progress.learningChecks?.[id];
+  const start = mark?.recallStartedAt;
+  if (boundedPoints(start) && start > 0 && start <= mark.checkedAt) return recallAfter(start);
+  return mark?.method === "assisted" ? recallAfter(mark.checkedAt) : null;
+}
+
+export function trainerRecallAt(progress, id) {
+  return trainerScheduledRecallAt(progress, id)
+    ?? recallAfter(progress.learningChecks?.[id]?.checkedAt ?? trainerProgressAt(progress, id));
+}
 
 function applyTrainerSolution(id, hinted, checkedAt, keepForTransfer = false) {
   const first = !state.solved.includes(id);
@@ -515,7 +576,7 @@ function applyTrainerSolution(id, hinted, checkedAt, keepForTransfer = false) {
     set({ solved: [...state.solved, id] });
     track("solve");
     if (!hinted) track("solve_nohint");
-    award({ joules: 25, xp: 20, label: "Задача решена" });
+    award({ joules: 25, xp: 20, label: "Задача решена", source: "task", id });
   }
   return first;
 }
@@ -561,7 +622,8 @@ export const recordQuizAnswer = change((id, { correct, given }, revision, profil
 
 // Keep the check stamp and its consequences in the same progress write. The
 // stamp belongs to the submission, so response order cannot undo a later check.
-export const saveLearningResult = change((id, result, { hinted = false, revision, profileGeneration, lessonBlock, transferFrom, recall = false } = {}) => {
+// `practiceTopic` is the kinship key of the task (nav.js practiceTopicOf), not a theory card.
+export const saveLearningResult = change((id, result, { hinted = false, revision, profileGeneration, practiceTopic, transferFrom, recall = false } = {}) => {
   if (profileGeneration !== undefined && profileGeneration !== generation) return "stale";
   if (!isLearningCheck(result) || typeof result.correct !== "boolean") return "stale";
   id = canonicalProgressId(id);
@@ -571,17 +633,23 @@ export const saveLearningResult = change((id, result, { hinted = false, revision
   const { checkedAt, attemptId } = result;
   const previous = state.learningChecks[id];
   const known = Boolean(previous) || state.solved.includes(id) || state.mistakes.includes(id);
-  const independent = lessonBlock && result.correct && !hinted && !known;
-  const lastStudy = previous?.checkedAt ?? trainerProgressAt(state, id);
-  const recalled = recall && result.correct && !hinted && lastStudy > 0 && checkedAt - lastStudy >= 72 * 3600000;
+  const independent = practiceTopic && result.correct && !hinted && !known;
+  const recallAt = recall ? trainerRecallAt(state, id) : null;
+  const recalled = recallAt !== null && result.correct && !hinted && checkedAt >= recallAt;
   const stamp = { checkedAt, attemptId };
-  if (lessonBlock) {
-    stamp.lessonBlock = lessonBlock;
+  if (practiceTopic) {
+    // The stamp field keeps its first name: saved and exported profiles hold the topic
+    // under `lessonBlock` from the time one id meant both the card and the kinship.
+    // For tasks regrouped since, `practiceTopic` repeats that earlier id, so old stamps match.
+    stamp.lessonBlock = practiceTopic;
     stamp.method = !result.correct ? "wrong" : independent ? "independent" : recalled ? "recall" : hinted || state.mistakes.includes(id) ? "assisted" : "repeat";
+    // Record the new attempt without postponing a reminder already shown to the student.
+    const promisedRecallAt = trainerScheduledRecallAt(state, id);
+    if (promisedRecallAt !== null && checkedAt < promisedRecallAt) stamp.recallStartedAt = promisedRecallAt - RECALL_DELAY_MS;
     if (independent || previous?.independentAt) stamp.independentAt = independent ? checkedAt : previous.independentAt;
     if (recalled || previous?.recalledAt) stamp.recalledAt = recalled ? checkedAt : previous.recalledAt;
     const origin = state.learningChecks[transferFrom];
-    if (independent && transferFrom !== id && origin?.lessonBlock === lessonBlock
+    if (independent && transferFrom !== id && origin?.lessonBlock === practiceTopic
       && transferFrom.split(":")[0] === id.split(":")[0] && origin.checkedAt <= checkedAt) clearMistake(transferFrom);
   }
   set({ learningChecks: { ...state.learningChecks, [id]: stamp } });
@@ -589,7 +657,7 @@ export const saveLearningResult = change((id, result, { hinted = false, revision
     if (result.correct) clearMistake(id);
     else addMistake(id, result.given, { revision });
   } else if (result.correct) {
-    applyTrainerSolution(id, hinted || state.mistakes.includes(id), checkedAt, Boolean(lessonBlock) && !independent && !recalled);
+    applyTrainerSolution(id, hinted || state.mistakes.includes(id), checkedAt, Boolean(practiceTopic) && !independent && !recalled);
   } else {
     set({ trainerCheckedAt: { ...state.trainerCheckedAt, [id]: Math.max(state.trainerCheckedAt[id] ?? 0, checkedAt) } });
     addMistake(id, result.given, { revision });
@@ -660,9 +728,12 @@ export const recordCt = change(({ correct, tahi = Infinity, id = "demo", full = 
     recordStudyDay();
     if (full || correct > tahi) unlock("watch");
   }
-  if (correct > 0 && !rewarded.includes(id)) {
+  const firstReward = correct > 0 && !rewarded.includes(id);
+  if (firstReward) {
     set({ rewardedExams: [...rewarded, id] });
-    award({ joules: correct * 15, xp: correct * 20, label: "ЦТ завершено" });
+    award({ joules: correct * 15, xp: correct * 20, label: "ЦТ завершено", source: "exam", id });
   }
+  // Итог попытки. Сами начисления приходят событием reward с source "exam".
+  fx({ type: "exam", id, correct, total: result?.total, rewarded: firstReward });
   return true;
 }, false);

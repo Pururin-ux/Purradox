@@ -2,6 +2,8 @@ from fastapi import FastAPI, APIRouter, HTTPException, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
+from hashlib import sha256
+import json
 import os
 import logging
 import re
@@ -10,9 +12,9 @@ from pydantic import BaseModel, Field, StrictInt
 from typing import Dict, List, Optional, Union
 
 from content import CT_SECTIONS, CT_TASKS, CT_DEMO
-from curriculum import COURSE, QUIZ_BY_ID as COURSE_QUIZ, TASK_BY_ID, TASK_LESSON, catalog, without_audit
+from curriculum import COURSE, COURSE_PROGRAM, CT_FORMAT, QUIZ_BY_ID as COURSE_QUIZ, TASK_BY_ID, TASK_LESSON, catalog, without_audit
 from exams import EXAMS
-from ct_feedback import feedback_for
+from ct_feedback import choice_note, feedback_for
 from assessment import Assessment, answered, canonical_id
 
 ROOT_DIR = Path(__file__).parent
@@ -34,6 +36,13 @@ def feedback_revision(item: dict) -> dict:
 Answer = Union[StrictInt, List[StrictInt], str, None]
 
 
+def quiz_feedback_revision(question: dict) -> dict:
+    # Не меняет ключ черновика и версию проверки ответа.
+    feedback = [question["explanation"], question.get("glossary", {})]
+    raw = json.dumps(feedback, sort_keys=True, ensure_ascii=False).encode()
+    return {"feedbackVersion": sha256(raw).hexdigest()[:20]}
+
+
 class CheckIn(BaseModel):
     id: str
     answer: Answer = None
@@ -46,8 +55,16 @@ class CtSubmitIn(BaseModel):
     revision: Optional[str] = None
 
 
+def display_field(item: dict, key: str):
+    return item.get("presentation", {}).get(key, item.get(key))
+
+
 def public(item: dict) -> dict:
-    return without_audit({k: v for k, v in item.items() if k not in HIDDEN})
+    view = {k: v for k, v in item.items() if k not in HIDDEN and k != "presentation"}
+    for key in ("text", "options"):
+        if key in view:
+            view[key] = display_field(item, key)
+    return without_audit(view)
 
 
 def is_correct(item: dict, answer: Answer) -> bool:
@@ -89,7 +106,7 @@ async def health(response: Response):
 async def get_lesson(slug: str):
     require_slug(slug)
     row = COURSE[slug]
-    return {**without_audit(row["lesson"]), "quiz": [public(q) for q in row["quiz"]],
+    return {**without_audit(row["lesson"]), "quiz": [{**public(q), **quiz_feedback_revision(q)} for q in row["quiz"]],
             "_assessment": LESSON_ASSESSMENTS[slug].public()}
 
 
@@ -101,7 +118,8 @@ async def check_lesson(slug: str, body: CheckIn):
         raise HTTPException(status_code=404, detail="Вопрос не найден")
     item = found[1]
     LESSON_ASSESSMENTS[slug].check(body.revision, (body.id,))
-    return {"correct": is_correct(item, body.answer), "answer": item["answer"], "explanation": item["explanation"]}
+    return {"correct": is_correct(item, body.answer), "answer": item["answer"], "explanation": item["explanation"],
+            "glossary": item.get("glossary") or {}, **quiz_feedback_revision(item)}
 
 
 @api_router.get("/trainer/{slug}")
@@ -117,6 +135,16 @@ async def get_trainer(slug: str):
     }
 
 
+def trainer_solution(task, given):
+    steps = task["solution"]
+    notes = task.get("review", {}).get("choiceNotes")
+    if notes and not is_correct(task, given):
+        note = choice_note(task.get("options", []), given, notes)
+        if note:
+            return [{"text": note}, *steps]
+    return steps
+
+
 @api_router.post("/trainer/check")
 async def check_task(body: CheckIn):
     ident = canonical_id(body.id)
@@ -124,8 +152,8 @@ async def check_task(body: CheckIn):
     if not item:
         raise HTTPException(status_code=404, detail="Задача не найдена")
     TRAINER_ASSESSMENTS[TASK_LESSON[ident]].check(body.revision, (body.id,))
-    return {"correct": is_correct(item, body.answer), "answer": item["answer"], "solution": item["solution"],
-            **feedback_revision(item)}
+    return {"correct": is_correct(item, body.answer), "answer": item["answer"], "solution": trainer_solution(item, body.answer),
+            "glossary": item.get("glossary") or {}, **feedback_revision(item)}
 
 
 @api_router.get("/catalog")
@@ -182,16 +210,18 @@ async def get_review(body: ReviewIn):
             items.append({"id": ident, "kind": task["kind"], "lessonSlug": slug,
                           "lessonTitle": lesson["title"], "chapter": lesson["chapter"],
                           "code": task["code"], "graph": without_audit(task.get("graph")),
-                          "text": task.get("text"), "options": task.get("options"), "unit": task.get("unit"),
-                          "answer": task["answer"], "hint": task.get("hint"), "solution": task.get("solution"),
+                          "text": display_field(task, "text"), "options": display_field(task, "options"), "unit": task.get("unit"),
+                          "answer": task["answer"], "hint": task.get("hint"), "solution": trainer_solution(task, body.priorAnswers.get(ident)),
+                          "glossary": task.get("glossary") or {},
                           **review_version(TRAINER_ASSESSMENTS[slug], task), **feedback_revision(task)})
         elif quiz_entry and key in COURSE_QUIZ:
             slug, quiz = COURSE_QUIZ[key]
             items.append({"id": ident, "kind": quiz["kind"], "lessonSlug": slug,
                           "lessonTitle": COURSE[slug]["lesson"]["title"],
-                          "text": quiz.get("text"), "options": quiz.get("options"), "unit": quiz.get("unit"),
+                          "text": display_field(quiz, "text"), "options": display_field(quiz, "options"), "unit": quiz.get("unit"),
                           "answer": quiz["answer"], "explanation": quiz.get("explanation"),
-                          **review_version(LESSON_ASSESSMENTS[slug], quiz)})
+                          "glossary": quiz.get("glossary") or {},
+                          **review_version(LESSON_ASSESSMENTS[slug], quiz), **quiz_feedback_revision(quiz)})
     return {"items": items}
 
 
@@ -205,7 +235,8 @@ async def get_all_tasks():
 
 @api_router.get("/ct/variants")
 async def get_variants():
-    return {"variants": [{**{key: value for key, value in exam.items() if key not in ("tasks", "sections")},
+    return {"program": COURSE_PROGRAM, "basis": CT_FORMAT,
+            "variants": [{**{key: value for key, value in exam.items() if key not in ("tasks", "sections")},
                           "_assessment": CT_ASSESSMENTS[exam["variantId"]].public()}
                          for exam in EXAMS.values()]}
 

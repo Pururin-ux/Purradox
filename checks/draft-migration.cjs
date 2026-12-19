@@ -71,6 +71,7 @@ test('trainer remaps marked answers and keeps the checked choice, help and locat
     taskId: 't1', level: 2, answers: { t1: { choice: [1, 3], input: '' } },
     results: { t1: { correct: false, answer: [1, 2], given: [1, 3], solution: [{ text: 'Решение' }] } },
     helpUsed: { t1: true },
+    helpSources: { t1: 'solution' },
   });
   const data = { tasks: [{ id: 'topic:t1', kind: 'multi', options: ['b', 'c', 'a'], level: 2 }],
     _assessment: { revision: 'b', legacy: { 'aa.bb': { ids: { t1: 'topic:t1' }, options: { t1: [3, 1, 2] } } } } };
@@ -80,6 +81,7 @@ test('trainer remaps marked answers and keeps the checked choice, help and locat
   assert.deepEqual(Array.from(draft.results['topic:t1'].answer), [1, 3]);
   assert.deepEqual(Array.from(draft.results['topic:t1'].given), [2, 3]);
   assert.equal(draft.helpUsed['topic:t1'], true);
+  assert.equal(draft.helpSources['topic:t1'], 'solution');
 });
 
 test('old CT A1 moves from choice 4 to 5; time, task, flag and zero remain; stale writer is refused', () => {

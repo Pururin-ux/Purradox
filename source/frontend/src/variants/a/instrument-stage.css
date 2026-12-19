@@ -1,0 +1,35 @@
+.instrument-stage {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-3);
+  background:
+    radial-gradient(ellipse at var(--instrument-lamp, 24% 72%), #a6647848, transparent 53%),
+    radial-gradient(ellipse at 78% 36%, #6873c044, transparent 54%),
+    linear-gradient(154deg, #252139 18%, #262344 65%, #33253f);
+  contain: layout paint;
+}
+
+.instrument-stage > svg { display: block; width: 100%; height: auto; }
+
+.instrument-settings {
+  padding: 0 13px 9px;
+  border-radius: var(--r-2);
+  background: #f8f2f8;
+  color: #5c426b;
+}
+.instrument-settings > summary { min-height: 42px; padding: 11px 0 5px; cursor: pointer; font-size: 14px; font-weight: 650; }
+.instrument-settings .lab-modes { margin: 4px 0; }
+.study-lab .lab-practice-link {
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin-top: 14px;
+  padding-block: 8px;
+  white-space: normal;
+  text-align: start;
+}
+
+@media (max-width: 660px) {
+  .instrument-stage { border-radius: var(--r-2); margin-inline: -4px; }
+}

@@ -1,0 +1,78 @@
+.lesson-figure[data-figure="eye-focus"] {
+  grid-template-columns:minmax(0,1fr);
+  max-width:640px;
+  padding:0;
+}
+
+.eye-correction {
+  display:grid;
+  gap:10px;
+  min-width:0;
+  --eye-ray:#92512c;
+  --eye-retina:#795290;
+}
+
+.eye-correction-field {
+  overflow:hidden;
+  padding:12px clamp(9px,3vw,22px) 0;
+  border-radius:var(--r-3);
+  background:linear-gradient(112deg,#f9eee3,#f7edf1 66%,#eee8f4);
+}
+
+.eye-correction-legend {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  column-gap:14px;
+  row-gap:3px;
+  max-width:440px;
+  width:100%;
+  margin-inline:auto;
+  color:var(--eye-ray);
+  font-size:14px;
+  line-height:1.4;
+  font-weight:650;
+  overflow-wrap:anywhere;
+}
+
+.eye-correction-legend span:last-child { margin-inline-start:auto; color:var(--eye-retina); }
+.eye-correction-drawing { display:block; width:100%; max-width:440px; height:auto; margin-inline:auto; }
+.eye-correction-axis { stroke:#9a8099; stroke-width:1; stroke-dasharray:2 5; }
+.eye-correction-retina { fill:none; stroke:var(--eye-retina); stroke-width:2.2; stroke-linecap:round; }
+.eye-correction-glass { fill:#c7e4e5; stroke:#477880; stroke-width:1.6; }
+.eye-correction-ray, .eye-correction-extension { fill:none; stroke:var(--eye-ray); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+.eye-correction-extension {
+  stroke-dasharray:0 2.5 4 2;
+  stroke-width:1.4;
+  stroke-linecap:butt;
+  vector-effect:non-scaling-stroke;
+}
+.eye-correction-contact { fill:var(--eye-ray); }
+.eye-correction-art-ink { display:none; }
+.eye-correction-focus { fill:var(--eye-retina); stroke:#fff9f1; stroke-width:1.6; }
+.eye-correction-focus[data-projected="true"] { fill:#f7edf1; stroke:var(--eye-retina); }
+
+.eye-correction-observation {
+  display:grid;
+  gap:2px;
+  margin:0;
+  padding-inline:4px;
+  color:var(--resume-ink);
+  font-size:15px;
+  line-height:1.5;
+}
+
+.eye-correction-observation strong { color:#63467b; font-size:16px; }
+
+@media (forced-colors: active) {
+  .eye-correction {
+    --eye-ray:CanvasText;
+    --eye-retina:LinkText;
+  }
+  .eye-correction-focus { forced-color-adjust:none; fill:LinkText; stroke:Canvas; }
+  .eye-correction-focus[data-projected="true"] { fill:Canvas; stroke:LinkText; }
+}
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .eye-correction-art-ink { display:inline; --eye-ray:#2e2235; forced-color-adjust:none; }
+}

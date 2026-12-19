@@ -1,11 +1,24 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { playStudy } from "@/lib/playStudy";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 export function updateTrialReading(node, value) {
   if (!node || node.textContent === value) return;
   const child = node.firstChild;
   if (child?.nodeType === Node.TEXT_NODE && !child.nextSibling) child.nodeValue = value;
   else node.textContent = value;
+}
+
+export function useExperimentObservations(journal, completedObservation) {
+  const [local, setLocal] = useState([]);
+  const observed = journal?.observed ?? local;
+  const record = journal?.record;
+  useEffect(() => {
+    if (!completedObservation || observed.includes(completedObservation)) return;
+    if (record) record(completedObservation);
+    else setLocal(previous => previous.includes(completedObservation) ? previous : [...previous, completedObservation]);
+  }, [completedObservation, observed, record]);
+  return observed;
 }
 
 // Draw every frame. Publish time to React at the boundaries used by the reading.
@@ -25,7 +38,7 @@ export function useLessonTrial(duration, { drawFrame, readAt, initialTime = 0 })
 
   const show = useCallback((elapsed, boundary) => {
     instant.current = elapsed;
-    painter.current(elapsed);
+    painter.current(elapsed, !boundary);
     const nextReading = readAt?.(elapsed);
     if (boundary || nextReading !== reading.current) {
       reading.current = nextReading;
@@ -34,7 +47,7 @@ export function useLessonTrial(duration, { drawFrame, readAt, initialTime = 0 })
   }, [readAt]);
 
   const stop = useCallback(() => {
-    if (animation.current !== null) cancelAnimationFrame(animation.current);
+    animation.current?.();
     animation.current = null;
   }, []);
   useLayoutEffect(() => stop, [stop]);
@@ -49,27 +62,24 @@ export function useLessonTrial(duration, { drawFrame, readAt, initialTime = 0 })
     if (reduceMotion && animation.current !== null) seek(duration);
   }, [duration, reduceMotion, seek]);
 
-  function launch() {
+  function playFrom(offset) {
     if (animation.current !== null) return;
-    if (reduceMotion) {
+    if (reduceMotion || offset >= duration) {
       seek(duration);
       return;
     }
-    show(0, true);
+    show(offset, true);
     setPlaying(true);
-    let start;
-    function step(now) {
-      start ??= now;
-      const elapsed = Math.min((now - start) / 1000, duration);
-      show(elapsed, elapsed === duration);
-      if (elapsed < duration) animation.current = requestAnimationFrame(step);
-      else {
+    const remaining = duration - offset;
+    animation.current = playStudy(remaining * 1000, progress => {
+      const done = progress === 1;
+      show(done ? duration : offset + progress * remaining, done);
+      if (done) {
         animation.current = null;
         setPlaying(false);
       }
-    }
-    animation.current = requestAnimationFrame(step);
+    });
   }
 
-  return { time, playing, complete: time === duration, launch, seek };
+  return { time, playing, complete: time === duration, launch: () => playFrom(0), playFrom, seek };
 }

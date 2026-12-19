@@ -1,16 +1,35 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { fmt } from "@/lib/format";
 
-const HEIGHT = 168;
-const TRACK_Y = 80;
-const TOP = 26;
-const BOTTOM = 130;
+const HEIGHT = 228;
+const TRACK_Y = 189;
+const TOP = 31;
+const BOTTOM = 139;
+
+// A shared scale lets the student compare both slopes and both stopping distances.
+// The optional controls can exceed the range of all four presets.
+function makePlot(k, duration, width, speedPlot) {
+  const left = 46, right = width - 18;
+  const speedMax = Math.max(15, 15 * Math.ceil(Math.max(k.vAt(0), k.vAt(duration)) / 15));
+  const distanceMax = Math.max(75, 75 * Math.ceil(k.xAt(duration) / 75));
+  const ceiling = speedPlot ? speedMax : distanceMax;
+  const x = t => left + t / duration * (right - left);
+  const y = value => BOTTOM - value / ceiling * (BOTTOM - TOP);
+  const onRoad = t => left + k.xAt(t) / distanceMax * (right - left);
+  const valueAt = speedPlot ? k.vAt : k.xAt;
+  const at = t => `${x(t)},${y(valueAt(t))}`;
+  const end = Math.min(k.tStop, duration);
+  // x(t) is a quadratic up to the stop. Matching the initial tangent and
+  // both endpoints gives the exact Bézier control point, including a = 0.
+  const middle = speedPlot ? "L" : `Q${x(end / 2)} ${y(k.vAt(0) * end / 2)} `;
+  const line = `M${at(0)}${middle}${at(end)}H${right}`;
+  return { left, right, ceiling, distanceMax, x, y, onRoad, valueAt, line };
+}
 
 export const MotionStudyView = memo(function MotionStudyView({ kinematics: k, duration, view, timeRef, drawFrame }) {
   const frame = useRef(null);
   const reveal = useRef(null);
   const current = useRef(null);
-  const trail = useRef(null);
+  const road = useRef(null);
   const clip = useId();
   const [width, setWidth] = useState(300);
   useLayoutEffect(() => {
@@ -31,71 +50,52 @@ export const MotionStudyView = memo(function MotionStudyView({ kinematics: k, du
   }, []);
 
   const speedPlot = view === "speed";
-  const {left, right, speedMax, distanceMax, timeX, speedY, positionX, line, area} = useMemo(() => {
-    const left = 34, right = width - 18;
-    const speedMax = Math.ceil(Math.max(k.vAt(0), k.vAt(duration), 4) / 2) * 2;
-    const distanceMax = Math.max(k.xAt(duration), 1);
-    const timeX = time => left + time / duration * (right - left);
-    const speedY = speed => BOTTOM - speed / speedMax * (BOTTOM - TOP);
-    const positionX = time => left + k.xAt(time) / distanceMax * (right - left);
-    const points = [0, Math.min(k.tStop, duration), duration].map(time => `${timeX(time)},${speedY(k.vAt(time))}`);
-    return {
-      left, right, speedMax, distanceMax, timeX, speedY, positionX,
-      line: `M${points.join(" L")}`, area: `M${left},${BOTTOM} L${points.join(" L")} L${right},${BOTTOM} Z`,
-    };
-  }, [duration, k, width]);
+  const plot = useMemo(() => makePlot(k, duration, width, speedPlot), [k, duration, width, speedPlot]);
+  const { left, right, ceiling, distanceMax, x, y, valueAt, line } = plot;
 
   useLayoutEffect(() => {
-    let lastSecond = -1;
-    const point = current.current;
-    const shade = reveal.current;
-    const marks = trail.current?.children;
+    const point = current.current, shade = reveal.current, marker = road.current;
     const draw = time => {
-      const x = speedPlot ? timeX(time) : positionX(time);
-      const y = speedPlot ? speedY(k.vAt(time)) : TRACK_Y;
-      point.setAttribute("transform", `translate(${x} ${y})`);
-      shade?.setAttribute("width", x - left);
-      if (marks) {
-        const seconds = Math.floor(Math.min(time, k.tStop));
-        if (seconds === lastSecond) return;
-        for (let i = 0; i < marks.length; i += 1) marks[i].setAttribute("visibility", i <= seconds ? "visible" : "hidden");
-        lastSecond = seconds;
-      }
+      const px = plot.x(time);
+      point.setAttribute("transform", `translate(${px} ${plot.y(plot.valueAt(time))})`);
+      marker.setAttribute("cx", plot.onRoad(time));
+      shade?.setAttribute("width", px - plot.left);
     };
     drawFrame.current = draw;
     draw(timeRef.current);
     return () => { drawFrame.current = null; };
-  }, [k, left, positionX, speedPlot, speedY, timeX, drawFrame, timeRef]);
+  }, [drawFrame, plot, timeRef]);
 
+  const levels = [ceiling / 3, ceiling * 2 / 3, ceiling];
+  const label = speedPlot ? "Скорость в зависимости от времени. Закрашенная площадь показывает пройденный путь."
+    : "Расстояние от старта в зависимости от времени. Отметки на графике сделаны через две секунды.";
   return <figure ref={frame} className="mm-study-view">
-    {speedPlot ? <svg className="mm-study-plot" viewBox={`0 0 ${width} ${HEIGHT}`} role="img"
-      aria-label="Скорость от времени. Закрашенная площадь показывает пройденный путь." data-testid="sim-velocity-chart">
-      <defs><clipPath id={clip}><rect ref={reveal} x={left} y="0" width="0" height={HEIGHT} /></clipPath></defs>
-      {[speedMax / 2, speedMax].map(speed => <g key={speed}>
-        <line className="mm-plot-grid" x1={left} y1={speedY(speed)} x2={right} y2={speedY(speed)} />
-        <text x={left - 7} y={speedY(speed)} dominantBaseline="middle" textAnchor="end">{fmt(speed, 1)}</text>
-      </g>)}
+    <svg className="mm-study-plot" viewBox={`0 0 ${width} ${HEIGHT}`} role="img"
+      aria-label={`${label} Внизу положение на дороге длиной ${distanceMax} метров.`}
+      data-testid={speedPlot ? "sim-velocity-chart" : "sim-position-chart"}>
+      {levels.map(level => <line key={level} className="mm-plot-grid" x1={left} y1={y(level)} x2={right} y2={y(level)} />)}
+      {speedPlot && <>
+        <defs><clipPath id={clip}><rect ref={reveal} x={left} y={0} width={0} height={HEIGHT} /></clipPath></defs>
+        <path className="mm-plot-area" d={`${line}V${BOTTOM}H${left}Z`} clipPath={`url(#${clip})`} />
+      </>}
       <path className="mm-plot-axis" d={`M${left} ${TOP}V${BOTTOM}H${right}`} />
-      <path className="mm-plot-area" d={area} clipPath={`url(#${clip})`} />
       <path className="mm-velocity-line" d={line} />
-      <circle ref={current} className="mm-velocity-current" r="5.5" />
-      <text x={left} y="17">м/с</text>
-      <text x={left} y="153" textAnchor="middle">0</text>
-      <text x={timeX(duration / 2)} y="153" textAnchor="middle">{duration / 2}</text>
-      <text x={right} y="153" textAnchor="end">{duration} с</text>
-    </svg> : <svg className="mm-study-plot" viewBox={`0 0 ${width} ${HEIGHT}`} role="img"
-      aria-label="Положение тела. Точки отмечают его путь через равные промежутки времени, по одной секунде." data-testid="sim-position-chart">
-      <text x={left} y="36">Отметки через 1 с</text>
+      {Array.from({ length: Math.floor(duration / 2) + 1 }, (_, i) => 2 * i).map(time => (
+        <circle key={time} className="mm-position-mark" cx={x(time)} cy={y(valueAt(time))} r={3} />
+      ))}
+      <circle ref={current} className="mm-velocity-current" r={5.5} />
       <line className="mm-track-line" x1={left} y1={TRACK_Y} x2={right} y2={TRACK_Y} />
-      <g ref={trail}>
-        {Array.from({ length: Math.floor(Math.min(k.tStop, duration)) + 1 }, (_, second) =>
-          <circle key={second} className="mm-position-mark" cx={positionX(second)} cy={TRACK_Y} r="3">
-            <title>{second} с, {fmt(k.xAt(second), 1)} м</title>
-          </circle>)}
-      </g>
-      <circle ref={current} className="mm-position-current" r="7" />
-      <text x={left} y="114" textAnchor="middle">0 м</text>
-      <text x={right} y="114" textAnchor="end">{fmt(distanceMax, 1)} м</text>
-    </svg>}
+      <circle ref={road} className="mm-position-current" cy={TRACK_Y} r={6} />
+    </svg>
+    <div className="mm-plot-labels" aria-hidden="true">
+      <span style={{ left, top: 5 }}>{speedPlot ? "v, м/с" : "x, м"}</span>
+      {levels.map(value => <span key={value} data-label-align="level"
+        style={{ left: left - 11, top: y(value) }}>{value}</span>)}
+      <span data-label-align="middle" style={{ left, top: BOTTOM + 7 }}>0</span>
+      <span data-label-align="middle" style={{ left: x(duration / 2), top: BOTTOM + 7 }}>{duration / 2}</span>
+      <span data-label-align="end" style={{ left: right, top: BOTTOM + 7 }}>{duration} с</span>
+      <span data-label-align="middle" style={{ left, top: TRACK_Y + 9 }}>0 м</span>
+      <span data-label-align="end" style={{ left: right, top: TRACK_Y + 9 }}>{distanceMax} м</span>
+    </div>
   </figure>;
 });

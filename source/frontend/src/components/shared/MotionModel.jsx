@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Pause, Play, RotateCcw } from "lucide-react";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { fmt } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -215,8 +216,12 @@ export function MotionModel({ theme = "a", onTap, onExperiment }) {
   const drawFrame = useRef(null);
   const k = useMemo(() => kin(v0, a), [v0, a]);
   const study = theme === "study";
+  const reduce = useReducedMotion();
   const { t, timeRef, playing, setPlaying, restart, seek } = useClock([v0, a], study
     ? { loop:false, resetOnChange:false, autoPlay:false, drawFrame } : undefined);
+  useEffect(() => {
+    if (study && reduce && playing) setPlaying(false);
+  }, [study, reduce, playing, setPlaying]);
   const th = TH[theme];
   const scale = 520 / Math.max(k.xAt(T), 10);
 
@@ -225,7 +230,7 @@ export function MotionModel({ theme = "a", onTap, onExperiment }) {
     setPreset(p.id);
     setV0(p.v0);
     setA(p.a);
-    if (study) seek(0);
+    if (study) seek(t);
     onTap?.();
   };
 
@@ -237,17 +242,19 @@ export function MotionModel({ theme = "a", onTap, onExperiment }) {
         ))}
       </div>;
   const parameters = <div className="mm-parameters mt-4 grid gap-4 sm:grid-cols-2">
-    <Slider theme={theme} id="sim-slider-v0" label="Начальная скорость υ₀" value={v0} min={0} max={20} step={1} unit="м/с"
+    <Slider theme={theme} id="sim-slider-v0" label={study ? "Начальная скорость v₀" : "Начальная скорость υ₀"} value={v0} min={0} max={20} step={1} unit="м/с"
       onChange={value => { if (!study && value !== v0) onExperiment?.(); setV0(value); setPreset(""); }} onCommit={onExperiment} />
-    <Slider theme={theme} id="sim-slider-acceleration" label="Ускорение a" value={a} min={-6} max={3} step={0.5} unit="м/с²"
+    <Slider theme={theme} id="sim-slider-acceleration" label={study ? "Ускорение aₓ" : "Ускорение a"} value={a} min={-6} max={3} step={0.5} unit="м/с²"
       onChange={value => { if (!study && value !== a) onExperiment?.(); setA(value); setPreset(""); }} onCommit={onExperiment} />
   </div>;
-  const brakingNote = a < 0 && <p className="mm-note mt-3" data-testid="sim-note">
-    {v0 === 0 ? "Тело стоит. Для торможения задай начальную скорость." : `Остановка через ${fmt(v0 / -a, 1)} с.`}
-  </p>;
 
   if (study) {
-    const playLabel = playing ? "Пауза" : t >= T ? "Ещё раз" : "Пуск";
+    const stop = a < 0 ? v0 / -a : Infinity;
+    const playLabel = playing ? "Пауза" : t >= T ? "Ещё раз" : reduce ? "Шаг" : "Пуск";
+    const toggle = () => {
+      if (reduce) seek(t >= T ? 0 : Math.floor(t) + 1);
+      else setPlaying(p => !p);
+    };
     return <div className="mm-wrap mm-study" data-theme={theme} data-nodrag data-testid="motion-model">
       <ToggleGroup type="single" value={view} onValueChange={value => { if (value) setView(value); }}
         aria-label="Что показать" className="mm-views">
@@ -256,7 +263,7 @@ export function MotionModel({ theme = "a", onTap, onExperiment }) {
       </ToggleGroup>
       <MotionStudyView kinematics={k} duration={T} view={view} timeRef={timeRef} drawFrame={drawFrame} />
       <div className="mm-time-controls">
-        <Button type="button" className="mm-btn mm-study-play" onClick={() => setPlaying(p => !p)}
+        <Button type="button" className="mm-btn mm-study-play" onClick={toggle}
           data-testid="sim-play-pause-btn">
           {playing ? <Pause aria-hidden="true" /> : t >= T ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
           <span>{playLabel}</span>
@@ -266,10 +273,9 @@ export function MotionModel({ theme = "a", onTap, onExperiment }) {
           data-testid="sim-restart-btn" aria-label="К началу"><RotateCcw aria-hidden="true" /></Button>
       </div>
       <dl className="mm-measurements" data-testid="sim-readouts">
-        <div><dt>Скорость</dt><dd>{fmt(k.vAt(t), 1)} м/с</dd></div>
-        <div><dt>Путь</dt><dd>{fmt(k.xAt(t), 1)} м</dd></div>
+        <div><dt>Скорость</dt><dd>{fmt(k.vAt(t), 2)} м/с</dd></div>
+        <div><dt>Путь</dt><dd>{fmt(k.xAt(t), 3)} м</dd></div>
       </dl>
-      {brakingNote}
       <Collapsible className="mm-settings">
         <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="mm-settings-toggle" data-testid="sim-settings">
           <span>Настройки</span><b>{PRESETS.find(item => item.id === preset)?.label ?? "Свои параметры"}</b>
@@ -280,6 +286,13 @@ export function MotionModel({ theme = "a", onTap, onExperiment }) {
           {parameters}
         </CollapsibleContent>
       </Collapsible>
+      {a < 0 && <p className="mm-note mt-3" data-testid="sim-note">
+        {v0 === 0 ? "Тело уже стоит. Для торможения нужна начальная скорость."
+          : stop > T ? "За десять секунд тело ещё не успеет остановиться."
+          : <>До остановки проходит {Number(stop.toFixed(2)) !== stop && "около "}{fmt(stop, 2)} с. Затем скорость и ускорение равны нулю.</>}
+      </p>}
+      {(v0 > 15 || k.vAt(T) > 15 || k.xAt(T) > 75) &&
+        <p className="mm-note">Для этих значений шкала расширена.</p>}
     </div>;
   }
 

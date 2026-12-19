@@ -1,0 +1,147 @@
+.lesson-figure:is([data-figure="pendulum-lengths"], [data-figure="swing-response"], [data-figure="energy-exchange"]) {
+  display:block;
+  max-width:530px;
+  padding:0;
+  background:none;
+}
+.lesson-figure:is([data-figure="pendulum-lengths"], [data-figure="swing-response"]) figcaption { margin:10px 0 0; }
+
+.pendulum-study {
+  padding:14px clamp(10px, 3vw, 25px);
+  border-radius:var(--r-2);
+  background:#f7eee7;
+  color:var(--resume-ink);
+}
+.pendulum-drawing {
+  display:block;
+  width:100%;
+  max-height:255px;
+  margin:auto;
+}
+.pendulum-guide { fill:none; stroke:#806582; stroke-dasharray:3 5; stroke-width:1; }
+.pendulum-arc { fill:none; stroke:#b17b65; stroke-width:1.5; }
+.pendulum-measure { fill:none; stroke:#6d4f79; stroke-width:1.6; }
+.pendulum-thread { stroke:#754b35; stroke-width:1.85; stroke-linecap:round; }
+.pendulum-pin { fill:#af6a40; stroke:#6e4532; stroke-width:1; }
+.pendulum-center { fill:#fff0c7; stroke:#6e4532; stroke-width:.8; }
+.pendulum-readings {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  margin:0 0 13px;
+  text-align:center;
+  font-size:.9rem;
+  line-height:1.4;
+}
+.pendulum-readings > div + div { border-inline-start:1px solid #d6bfb4; }
+.pendulum-readings dt { margin-bottom:4px; font-weight:700; }
+.pendulum-readings dd { margin:0; padding:0 3px; }
+
+.oscillation-options { display:grid; gap:6px; }
+.pendulum-moments { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pendulum-study .oscillation-observation { min-height:3lh; }
+.swing-frequencies { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.oscillation-options button {
+  min-height:44px;
+  min-width:0;
+  padding:5px;
+  border:1px solid #d6c0d5;
+  border-radius:var(--r-1);
+  background:#fff9f4;
+  color:#583961;
+  font-size:.9rem;
+  line-height:1.25;
+}
+.oscillation-options button[data-state="checked"] {
+  border-color:#886596;
+  background:#eddfed;
+  font-weight:660;
+}
+.oscillation-observation { margin:8px 0 0; font-size:.95rem; line-height:1.42; }
+
+.swing-response {
+  padding:14px clamp(10px, 3vw, 25px);
+  border-radius:var(--r-2);
+  background:#f2eaf3;
+  color:#523c60;
+}
+.swing-response-chart > p { margin:0; font-size:.9rem; line-height:1.3; }
+.swing-response-plot { display:block; overflow:visible; width:100%; height:auto; }
+.swing-scale {
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr);
+  column-gap:7px;
+  margin:5px 0 0;
+  font-size:.875rem;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+.swing-level-ticks { display:flex; flex-direction:column; justify-content:space-between; text-align:right; }
+.swing-plot-frame { padding-block:.5lh; }
+.swing-frequency-ticks { position:relative; grid-column:2; min-height:1lh; margin-top:-.3lh; }
+.swing-frequency-ticks span { position:absolute; top:0; transform:translateX(-50%); }
+.swing-response-chart .swing-x-label { margin:4px 0 12px; text-align:right; }
+.swing-axes { fill:none; stroke:#947c9e; stroke-width:1.3; }
+.swing-grid { fill:none; stroke:#aa92ae; stroke-width:.9; stroke-dasharray:3 3; }
+.swing-curve { fill:none; stroke:#794c8c; stroke-width:2.75; stroke-linecap:round; stroke-linejoin:round; }
+.swing-marker-line { fill:none; stroke:#946034; stroke-width:1.5; stroke-dasharray:4 3; }
+.swing-marker { fill:#dc9a50; stroke:#794827; stroke-width:1.5; }
+
+.spring-energy-ledger { min-width:0; }
+.spring-energy-ledger > p { margin:0 0 8px; line-height:1.35; }
+.spring-energy-ledger dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:8px 0 0; font-size:.925rem; line-height:1.3; }
+.spring-energy-ledger dd { margin:2px 0 0; font-weight:680; }
+.spring-energy-band { display:grid; gap:2px; height:10px; }
+.spring-energy-band span { border-radius:5px; background:#b77949; }
+.spring-energy-band span + span { background:#966ca9; }
+.lesson-figure:has(> .oscillation-budget-study) { display:block; }
+.oscillation-budget-study { max-width:410px; margin-inline:auto; }
+.oscillation-budget-study > p { font-size:.94rem; font-weight:600; margin:9px 0 4px; }
+.oscillation-budget-study .spring-energy-ledger { margin-top:10px; padding-top:9px; border-top:1px solid #d5c7ba; }
+.oscillation-budget-study .spring-energy-band { gap:0; }
+.oscillation-budget-study .spring-energy-band span { border-radius:0; }
+.lesson-figure:has(> .oscillation-budget-study) figcaption { margin-top:12px; }
+
+.energy-exchange { max-width:490px; padding:7px 10px 12px; border-radius:var(--r-2); background:#fbf4ec; color:#664b69; }
+.energy-exchange-plot { display:block; width:100%; height:auto; }
+.energy-exchange-plot text { fill:#684b70; font-size:16px; font-weight:550; }
+.energy-exchange-axis { fill:none; stroke:#9b859c; stroke-width:1.25; }
+.energy-exchange-total { fill:none; stroke:#9b859c; stroke-width:1.25; stroke-dasharray:2 5; }
+.energy-exchange-elastic { fill:none; stroke:#925329; stroke-width:2.6; }
+.energy-exchange-kinetic { fill:none; stroke:#74508a; stroke-width:2.6; stroke-dasharray:6 4; }
+.energy-exchange-key {
+  display:flex;
+  justify-content:space-around;
+  flex-wrap:wrap;
+  gap:6px 16px;
+  font-size:.9rem;
+  line-height:1.3;
+}
+.energy-exchange-key span { display:flex; align-items:center; gap:7px; }
+.energy-exchange-key span::before { content:""; flex:0 0 14px; border-top:2px solid #925329; }
+.energy-exchange-key span + span::before { border-top:2px dashed #74508a; }
+
+.phase-turn { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:7px; }
+.phase-turn-drawing { display:block; width:100%; max-height:145px; }
+.phase-turn-circle,.phase-turn-axis { fill:none; stroke:#ac92ae; stroke-width:1.3; }
+.phase-turn-quarter { fill:none; stroke:#8f572b; stroke-width:3; }
+.phase-turn-spot { fill:#fff7ed; stroke:#8f572b; stroke-width:1.6; }
+.phase-turn-arrival { fill:#9c652f; }
+.phase-turn dl { display:grid; gap:5px; margin:0; font-size:.925rem; line-height:1.3; }
+.phase-turn dl div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 6px; }
+.phase-turn dd { margin:0; font-weight:680; }
+
+@media (forced-colors: active) {
+  .oscillation-options button[data-state="checked"] { outline:2px solid Highlight; outline-offset:-4px; }
+  .oscillation-options button:focus-visible { outline:2px dashed CanvasText; outline-offset:1px; }
+  .oscillation-options button[data-state="checked"]:focus-visible { border-color:Highlight; }
+  :is(.pendulum-drawing, .swing-response-plot, .phase-turn-drawing, .energy-exchange-plot) { forced-color-adjust:none; }
+  :is(.pendulum-guide, .pendulum-arc, .pendulum-measure, .pendulum-thread, .swing-axes, .swing-grid, .swing-curve,
+    .swing-marker-line, .phase-turn-circle, .phase-turn-axis, .phase-turn-quarter, .energy-exchange-axis,
+    .energy-exchange-total, .energy-exchange-elastic, .energy-exchange-kinetic) { stroke:CanvasText; }
+  .pendulum-bob { opacity:.8; }
+  .pendulum-center { fill:Canvas; stroke:CanvasText; }
+  .pendulum-pin, .phase-turn-arrival, .energy-exchange-plot text { fill:CanvasText; }
+  .swing-marker, .phase-turn-spot { fill:Canvas; stroke:CanvasText; }
+  .spring-energy-band span { border:1px solid CanvasText; }
+  .spring-energy-band span:first-child { background:CanvasText; forced-color-adjust:none; }
+}

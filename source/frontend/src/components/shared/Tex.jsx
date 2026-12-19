@@ -17,6 +17,7 @@ const Formula = lazy(() => loadFormulaMarkup().then(module => ({ default: module
 const FormulaBlock = lazy(() => loadFormulaMarkup().then(module => ({ default: module.FormulaBlock })));
 // Short ASCII expressions in trainer feedback can use the browser's math layout.
 const inlineExpression = /^([a-zA-Z0-9 +\-/|=<>]{1,18})(?:\\text\{([,.;:!?)]+)\})?$/;
+const mechanicsReading = /((?:\bg[ \u00a0\u202f]*=[ \u00a0\u202f]*)?[+−-]?\d+(?:[.,]\d+)?[ \u00a0\u202f]*(?:кг·м\/с²?|к?м(?:\/с²?)?)(?![\p{L}\d\/]))/gu;
 const hasMathML = () => typeof globalThis.MathMLElement === "function";
 
 export function preloadFormulaMarkup() {
@@ -76,7 +77,11 @@ export const Rich = memo(function Rich({ text, className = "", glossary, nativeI
 function RichTerms({ text, glossary }) {
   const parts = text.split(/\[\[([^\]]+)\]\]/g);
   return parts.map((p, i) => {
-    if (!(i % 2)) return <Fragment key={i}>{p}</Fragment>;
+    if (!(i % 2)) return <Fragment key={i}>
+      {p.split(mechanicsReading).map((chunk, index) => index % 2
+        ? <span className="whitespace-nowrap" key={index}>{chunk}</span>
+        : <Fragment key={index}>{chunk}</Fragment>)}
+    </Fragment>;
     const [shown, key = shown] = p.split("|");
     const definition = glossary?.[key.trim().toLowerCase()];
     return definition
@@ -97,7 +102,7 @@ function TermButton({ term, title, definition }) {
       <DialogOverlay className="lesson-term-overlay" />
       <DialogSurface className="lesson-term-dialog" aria-describedby={undefined}>
         <DialogTitle className="lesson-term-title">{canonicalTitle}</DialogTitle>
-        <p className="lesson-term-definition">{definition}</p>
+        <p className="lesson-term-definition" tabIndex={0}>{definition}</p>
         <DialogClose asChild><Button type="button" className="lesson-term-close">Понятно</Button></DialogClose>
       </DialogSurface>
     </DialogPortal>

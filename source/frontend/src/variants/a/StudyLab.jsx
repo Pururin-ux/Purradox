@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { ChevronDown, FlaskConical, Play, Pause, RotateCcw } from "lucide-react";
+import { ArrowRight, Play, Pause, RotateCcw, StepForward } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -8,109 +9,178 @@ import { Rich } from "@/components/shared/Tex";
 import { T as MOTION_DURATION, useClock } from "@/components/shared/MotionModel";
 import { trackUnique } from "@/lib/game";
 import { gasState, circuitState, lensState, motionState, motionTrack, waveState } from "@/lib/studyModels";
+import { LensBench, projectLensImage } from "./LensBench";
+import { CircuitBench, CircuitBranchSwitch, CircuitViews } from "./CircuitBench";
+import { IsothermPlot } from "./GasProcesses";
+import { LessonProp } from "./LessonArt";
+import "./instrument-stage.css";
 import "./study-labs.css";
+import "./study-figures.css";
 
-const numberFormat = new Intl.NumberFormat("ru");
-const n = (v, digits = 1) => numberFormat.format(Number(v.toFixed(digits)));
-const Control = memo(function Control({ label, value, unit, min, max, step = 1, onChange, onCommit }) {
+const numberFormat = new Intl.NumberFormat("ru", { maximumFractionDigits: 4 });
+const n = (v, digits = 1) => numberFormat.format(Number(v.toFixed(digits)) || 0);
+const Control = memo(function Control({ label, value, unit, min, max, step = 1, dir, onChange, onCommit }) {
   const id = useId();
   const reading = `${n(value, 2)} ${unit}`;
   return <div className="lab-control">
     <label id={id}>{label}<output>{reading}</output></label>
-    <Slider thumbProps={{"aria-labelledby":id,"aria-valuetext":reading}} value={[value]} min={min} max={max} step={step}
+    <Slider thumbProps={{"aria-labelledby":id,"aria-valuetext":reading}} value={[value]} min={min} max={max} step={step} dir={dir}
       onValueChange={([next]) => onChange(next)} onValueCommit={onCommit} />
   </div>;
 });
 function Readout({ title, value, unit }) { return <div><dt>{title}</dt><dd>{value}<span>{unit}</span></dd></div>; }
-const gasPlot = { left: 84, right: 608, top: 45, bottom: 226, maxVolume: 30, maxPressure: 900 };
-const gasVolumeX = volume => gasPlot.left + volume / gasPlot.maxVolume * (gasPlot.right - gasPlot.left);
-const gasPressureY = pressure => gasPlot.bottom - pressure / gasPlot.maxPressure * (gasPlot.bottom - gasPlot.top);
+const gasCompression = { temperature: 300, from: 20 };
 
-function Gas({ changed, observe }) {
-  const [T,setT] = useState(300), [V,setV] = useState(10);
-  const pressure = gasState(T,V).pressureKpa;
-  const clip = useId().replaceAll(":","");
-  const { left, right, top, bottom, maxVolume } = gasPlot;
-  const line = useMemo(() => Array.from({length:120},(_,i) => {
-    const v = 1 + i * (maxVolume - 1) / 119;
-    return `${i ? "L" : "M"}${gasVolumeX(v).toFixed(2)},${gasPressureY(gasState(T,v).pressureKpa).toFixed(2)}`;
-  }).join(" "), [T, maxVolume]);
-  useEffect(() => { observe(V === 20 && T === 300); }, [observe, V, T]);
+function Gas({ changed }) {
+  const [temperature, setTemperature] = useState(gasCompression.temperature);
+  const [volume, setVolume] = useState(gasCompression.from);
+  const pressure = gasState(temperature, volume).pressureKpa;
+  const before = gasState(gasCompression.temperature, gasCompression.from).pressureKpa;
 
-  return <><div className="lab-visual lab-gas"><svg viewBox="0 0 640 300" role="img" aria-label={"Изотерма при " + T + " К; объём " + V + " л, давление " + n(pressure) + " кПа."}>
-    <defs><clipPath id={clip}><rect x={left} y={top} width={right-left} height={bottom-top} /></clipPath></defs>
-    <path className="lab-axis" d={`M${left} ${top}V${bottom}H${right}`} />
-    <text x={left+12} y={top-13}>p, кПа</text>
-    {[10, 20, 30].map(v => {
-      const x = gasVolumeX(v);
-      return <g key={v}><path className="lab-grid" d={`M${x} ${top}V${bottom}`} /><text x={x} y={bottom+29} textAnchor="middle">{v}</text></g>;
-    })}
-    {[300, 600, 900].map(p => {
-      const y = gasPressureY(p);
-      return <g key={p}><path className="lab-grid" d={`M${left} ${y}H${right}`} /><text x={left-12} y={y} textAnchor="end" dominantBaseline="central">{p}</text></g>;
-    })}
-    <text x={(left+right)/2} y="287" textAnchor="middle">V, л</text>
-    <path className="lab-curve" d={line} clipPath={`url(#${clip})`} /><circle className="lab-point" cx={gasVolumeX(V)} cy={gasPressureY(pressure)} r="7" /></svg></div>
+  return <>
+    <IsothermPlot temperature={temperature} volume={volume} reference={gasCompression} />
+    <dl className="lab-readouts gas-law-readouts">
+      <div><dt>В начале <span>{gasCompression.from} л, {gasCompression.temperature} К</span></dt><dd>{n(before)} <span>кПа</span></dd></div>
+      <div><dt>Сейчас <span>{volume} л, {temperature} К</span></dt><dd>{n(pressure)} <span>кПа</span></dd></div>
+    </dl>
     <div className="lab-controls">
-      <Control label="Объём" value={V} unit="л" min={5} max={30} onChange={setV} onCommit={changed} />
-      <Control label="Температура" value={T} unit="К" min={200} max={500} step={10} onChange={setT} onCommit={changed} />
+      <Control label="Объём" value={volume} unit="л" min={5} max={30} onChange={setVolume} onCommit={changed} />
+      <Control label="Температура" value={temperature} unit="К" min={200} max={500} step={10} onChange={setTemperature} onCommit={changed} />
     </div>
-    <dl className="lab-readouts"><Readout title="Давление" value={n(pressure)} unit="кПа" /><Readout title="Количество газа" value="1" unit="моль" /></dl>
-    <p className="lab-caption">Кривая построена при выбранной температуре. Сначала меняй только объём, затем сравни другую изотерму. Газ идеальный, R = 8,31 Дж/(моль·К).</p></>;
+    <p className="lab-caption">{temperature === gasCompression.temperature
+      ? volume === gasCompression.from ? "На каждой кривой температура газа постоянна."
+        : "Точки на одной кривой. При постоянной температуре произведение давления на объём сохраняется."
+      : volume === gasCompression.from ? "Объём прежний. Отношение давлений равно отношению температур в кельвинах."
+        : "Изменились и объём, и температура. Давление определяется отношением температуры в кельвинах к объёму."}
+      {" "}В цилиндре 1 моль идеального газа. В расчёте R = 8,31 Дж/(моль·К).</p>
+  </>;
 }
-function Circuit({ changed, observe }) {
-  const [mode,setMode] = useState("series"), [U,setU] = useState(12), [r1,setR1] = useState(4), [r2,setR2] = useState(8);
-  const parallel = mode === "parallel", s = circuitState(U,r1,r2,parallel);
-  const resistor = (x,y,label) => <g><rect className="lab-resistor" x={x-25} y={y-20} width="160" height="40" rx="5" /><text x={x+55} y={y+8} textAnchor="middle">{label}</text></g>;
-  useEffect(() => { observe(mode === "parallel" && U === 12 && r1 === 4 && r2 === 8); }, [observe, mode, U, r1, r2]);
+function Circuit({ changed, initial }) {
+  const [mode, setMode] = useState("parallel");
+  const [view, setView] = useState("bench");
+  const [closed, setClosed] = useState(false);
+  const [voltage, setVoltage] = useState(initial?.voltage ?? 12);
+  const [r1, setR1] = useState(initial?.r1 ?? 4);
+  const [r2, setR2] = useState(initial?.r2 ?? 8);
+  const switchId = useId();
+  const parallel = mode === "parallel";
+  const reading = circuitState(voltage, r1, r2, parallel, closed);
 
-  return <><ToggleGroup type="single" className="lab-modes" value={mode} onValueChange={v => {if(v){setMode(v);changed();}}} aria-label="Соединение резисторов"><ToggleGroupItem value="series">Последовательно</ToggleGroupItem><ToggleGroupItem value="parallel">Параллельно</ToggleGroupItem></ToggleGroup>
-    <div className="lab-visual"><svg viewBox="0 0 640 300" role="img" aria-label={parallel ? "Два резистора параллельно идеальному источнику" : "Два последовательно соединённых резистора и идеальный источник"}>
-      <path className="lab-battery" d="M57 135H103M66 165H94" /><text x="29" y="151">+</text><text x="22" y="192">{U} В</text>
-      {parallel ? <>
-        <path className="lab-wire" d="M80 135V100H152V52H234 M394 52H484V152H394 M234 152H152V100 M484 100H550V230H80V165" />
-        <circle cx="152" cy="100" r="5" className="lab-node" /><circle cx="484" cy="100" r="5" className="lab-node" />
-        {resistor(259,52,"R₁ = "+r1+" Ом")}{resistor(259,152,"R₂ = "+r2+" Ом")}
-      </> : <>
-        <path className="lab-wire" d="M80 135V75H165 M325 75H355 M515 75H550V230H80V165" />
-        {resistor(190,75,"R₁ = "+r1+" Ом")}{resistor(380,75,"R₂ = "+r2+" Ом")}
-      </>}
-      <text x="315" y="270" textAnchor="middle">Идеальный источник</text>
-    </svg></div><div className="lab-controls">
-      <Control label="Напряжение" value={U} unit="В" min={2} max={24} onChange={setU} onCommit={changed} />
-      <Control label="R₁" value={r1} unit="Ом" min={2} max={20} onChange={setR1} onCommit={changed} />
-      <Control label="R₂" value={r2} unit="Ом" min={2} max={20} onChange={setR2} onCommit={changed} />
-    </div>
-    <dl className="lab-readouts"><Readout title="Общее сопротивление" value={n(s.resistance,2)} unit="Ом" /><Readout title="Ток источника" value={n(s.current,2)} unit="А" /><Readout title="Токи I₁ / I₂" value={n(s.i1,2)+" / "+n(s.i2,2)} unit="А" /><Readout title="Напряжения U₁ / U₂" value={n(s.u1,2)+" / "+n(s.u2,2)} unit="В" /></dl></>;
+  return <div className="circuit-workbench">
+    {parallel && <CircuitViews view={view} onChange={setView} />}
+    <CircuitBench parallel={parallel} closed={closed} voltage={voltage} r1={r1} r2={r2}
+      switchId={switchId} view={view} values={[reading.current, reading.i1, reading.i2].map(value => n(value, 2))} />
+    {parallel && <CircuitBranchSwitch id={switchId} closed={closed}
+      onChange={value => { setClosed(value); changed(); }} />}
+    <p className="lab-caption" role="status">{!parallel
+      ? <>В цепи один путь. Через оба резистора идёт одинаковый ток {n(reading.current, 2)} А, а напряжения на них в сумме дают {voltage} В.</>
+      : closed
+        ? <>Ток до развилки {n(reading.current, 2)} А складывается из токов двух ветвей. Напряжение на каждом резисторе равно {voltage} В.</>
+        : <>Вторая ветвь разомкнута. Весь ток {n(reading.current, 2)} А проходит через первый резистор.</>}</p>
+    <details className="instrument-settings" data-nodrag>
+      <summary>Параметры цепи</summary>
+      <ToggleGroup type="single" className="lab-modes" value={mode} aria-label="Соединение резисторов"
+        onValueChange={value => { if (value) { setMode(value); changed(); } }}>
+        <ToggleGroupItem value="parallel">Параллельно</ToggleGroupItem>
+        <ToggleGroupItem value="series">Последовательно</ToggleGroupItem>
+      </ToggleGroup>
+      <div className="lab-controls">
+        <Control label="Напряжение источника" value={voltage} unit="В" min={2} max={24} onChange={setVoltage} onCommit={changed} />
+        <Control label="Сопротивление R₁" value={r1} unit="Ом" min={2} max={20} onChange={setR1} onCommit={changed} />
+        <Control label="Сопротивление R₂" value={r2} unit="Ом" min={2} max={20} onChange={setR2} onCommit={changed} />
+      </div>
+      <dl className="lab-readouts">
+        <Readout title="Сопротивление цепи" value={n(reading.resistance, 2)} unit="Ом" />
+        <Readout title="Напряжения U₁ / U₂" value={n(reading.u1, 2) + " / " + n(reading.u2, 2)} unit="В" />
+      </dl>
+    </details>
+  </div>;
 }
-function Lens({ changed, observe }) {
-  const [mode,setMode] = useState("converging"), [f,setF] = useState(20), [a,setA] = useState(40);
-  const focal = mode === "converging" ? f : -f, s = lensState(focal,a);
-  const scale=2.8, cx=330, cy=150, h=42, right=105;
-  const imageVisible = s.b !== null && Math.abs(s.b) <= 100 && Math.abs(s.magnification)*h < 120;
-  useEffect(() => { observe(mode === "converging" && f === 20 && a === 30); }, [observe, mode, f, a]);
+const lensObservations = {
+  parallel: ["Лучи параллельны", "При расстоянии до предмета, равном фокусному, пятна на листе остаются порознь по всей скамье."],
+  virtual: ["Мнимое изображение", "Пунктир сходится у прямой стрелки со стороны предмета."],
+  virtualOutside: ["Мнимое изображение за краем рисунка", "Слева сходятся продолжения лучей. Подвинь предмет ближе к линзе, чтобы увидеть пересечение."],
+  sharp: ["Резкое изображение", "Лучи сходятся на листе у вершины перевёрнутой стрелки."],
+  nearestMark: ["Почти резкое изображение", "Лист на ближайшем делении шкалы. Точное расстояние до изображения дробное."],
+  out: ["Изображение дальше шкалы", "Лучи встретятся за концом скамьи. Передвинь предмет дальше от линзы, чтобы вернуть изображение на шкалу."],
+  belowPaper: ["Вершина изображения ниже листа", "Даже на расчётном расстоянии лист слишком короток для всей стрелки."],
+  further: ["Экран перед изображением", "Лучи ещё не сошлись. Если отодвинуть экран до точки их встречи, пятно станет резким."],
+  nearer: ["Экран за изображением", "Лучи уже пересеклись и снова разошлись. Резкое изображение находится ближе к линзе."],
+};
+const screenObservations = ["sharp", "nearestMark", "further", "nearer"];
 
-  return <><ToggleGroup type="single" className="lab-modes" value={mode} onValueChange={v=>{if(v){setMode(v);changed();}}} aria-label="Вид линзы"><ToggleGroupItem value="converging">Собирающая</ToggleGroupItem><ToggleGroupItem value="diverging">Рассеивающая</ToggleGroupItem></ToggleGroup>
-    <div className="lab-visual"><svg viewBox="0 0 640 300" role="img" aria-label={s.atFocus ? "Предмет в фокусе: после линзы лучи параллельны" : "Ход двух лучей в тонкой линзе; " + (s.b > 0 ? "действительное" : "мнимое") + " изображение"}>
-      <path className="lab-axis" d="M25 150H620" /><path className="lab-lens" d={focal>0 ? "M330 45Q294 150 330 255Q366 150 330 45Z" : "M315 45Q341 150 315 255H345Q319 150 345 45Z"} />
-      {[-1,1].map(sign=><g key={sign}><circle cx={cx+sign*f*scale} cy={cy} r="4" className="lab-focus" /><text x={cx+sign*f*scale} y="175" textAnchor="middle">F</text></g>)}
-      <path className="lab-object" d={"M"+(cx-a*scale)+" 150v-"+h+"m-7 8l7-8 7 8"} />
-      <path className="lab-ray" d={"M"+(cx-a*scale)+","+(cy-h)+"H"+cx+"L"+(cx+right*scale)+","+(cy-h+h*right/focal)} />
-      <path className="lab-ray second" d={"M"+(cx-a*scale)+","+(cy-h)+"L"+(cx+right*scale)+","+(cy+h*right/a)} />
-      {s.b<0 && <><path className="lab-ray virtual" d={"M"+cx+","+(cy-h)+"L"+(cx+s.b*scale)+","+(cy+h*s.b/a)} /><path className="lab-ray second virtual" d={"M"+cx+","+cy+"L"+(cx+s.b*scale)+","+(cy+h*s.b/a)} /></>}
-      {imageVisible && <path className="lab-image" strokeDasharray={s.b<0?"5 4":undefined} d={"M"+(cx+s.b*scale)+" 150v"+(h*s.b/a)+"m-7 "+(s.b>0?-8:8)+"l7 "+(s.b>0?8:-8)+" 7 "+(s.b>0?-8:8)} />}
-    </svg></div><ul className="lab-legend" aria-label="Обозначения на рисунке"><li><i className="lab-object-key" />Предмет</li><li><i className="lab-image-key" />Изображение</li><li>F — фокус</li></ul>
-    <div className="lab-controls">
-      <Control label="Модуль фокусного расстояния" value={f} unit="см" min={10} max={30} onChange={setF} onCommit={changed} />
-      <Control label="От предмета до линзы" value={a} unit="см" min={5} max={90} onChange={setA} onCommit={changed} />
+function Lens({ changed, initial }) {
+  const [mode, setMode] = useState("converging");
+  const [focus, setFocus] = useState(initial?.focal ?? 20);
+  const [distance, setDistance] = useState(initial?.distance ?? 40);
+  const screenLimit = 100;
+  const [screen, setScreen] = useState(() => {
+    const position = Math.round(lensState(focus, distance).b);
+    return position >= 10 && position <= screenLimit ? position : 40;
+  });
+  const focal = mode === "converging" ? focus : -focus;
+  const image = lensState(focal, distance);
+  const projected = projectLensImage(image);
+  const screenAtImage = image.b > 0 && Math.round(image.b) === screen;
+  const sharp = screenAtImage && projected.onPaper;
+  let phase;
+  if (image.atFocus) phase = "parallel";
+  else if (image.b < 0) phase = projected.onBench ? "virtual" : "virtualOutside";
+  else if (Math.round(image.b) > screenLimit) phase = "out";
+  else if (!projected.onPaper) phase = "belowPaper";
+  else if (sharp) phase = Math.abs(image.b - screen) < 1e-6 ? "sharp" : "nearestMark";
+  else phase = screen < image.b ? "further" : "nearer";
+  const [settledPhase, setSettledPhase] = useState(phase);
+  // Hold feedback near the image plane so it does not flash during adjustment.
+  // A different optical regime is signalled as soon as the rays change.
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledPhase(phase), 135);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  const observation = screenObservations.includes(phase) && screenObservations.includes(settledPhase)
+    ? settledPhase : phase;
+  const [verdict, explanation] = lensObservations[observation];
+  const markBelowPaper = phase === "belowPaper" && projected.onBench;
+
+  return <div className="lens-workbench">
+    <LensBench focal={focal} distance={distance} screen={screen} image={image} projected={projected} sharp={sharp} markBelowPaper={markBelowPaper}
+      description={`${verdict}. ${explanation}`} />
+    {markBelowPaper && <div className="lens-miss-key">
+      <span>Край листа</span>
+      <span>Вершина</span>
+    </div>}
+    <div className="lab-controls lens-positions">
+      <Control label="Предмет от линзы" value={distance} unit="см" min={5} max={90} dir="rtl"
+        onChange={setDistance} onCommit={changed} />
+      <Control label="Экран от линзы" value={screen} unit="см" min={10} max={screenLimit}
+        onChange={setScreen} onCommit={changed} />
     </div>
-    <dl className="lab-readouts"><Readout title="Расстояние до изображения b" value={s.atFocus ? "∞" : n(s.b,1)} unit={s.atFocus ? "" : "см"} /><Readout title="Увеличение Γ" value={s.atFocus ? "—" : n(s.magnification,2)} unit="" /></dl>
-    <p className="lab-caption">{s.atFocus ? "Предмет в фокальной плоскости: лучи после линзы параллельны, конечного изображения нет." : s.b < 0 ? "Мнимое изображение находится со стороны предмета. Пунктиром показаны продолжения лучей." : "Действительное изображение находится за линзой. Отрицательное увеличение означает переворот."}{!imageVisible && !s.atFocus ? " Изображение выходит за границы рисунка; расстояние указано выше." : ""}</p></>;
+    <div className="lens-observation" data-sharp={["sharp", "nearestMark"].includes(observation)} data-at-focus={image.atFocus}>
+      <p className="lens-verdict" role="status">{verdict}</p>
+      <span className="lens-reading" aria-label="Расстояние до изображения">
+        b = {image.atFocus ? "∞" : n(image.b, 1) + " см"}
+      </span>
+      <p>{explanation}</p>
+    </div>
+    <details className="instrument-settings" data-nodrag>
+      <summary>{mode === "diverging" ? "Рассеивающая линза" : "Собирающая линза"} · {focal < 0 ? "−" : "+"}{focus} см</summary>
+      <ToggleGroup type="single" className="lab-modes" value={mode} aria-label="Вид линзы"
+        onValueChange={value => { if (value) { setMode(value); changed(); } }}>
+        <ToggleGroupItem value="converging">Собирающая</ToggleGroupItem>
+        <ToggleGroupItem value="diverging">Рассеивающая</ToggleGroupItem>
+      </ToggleGroup>
+      <Control label="Модуль фокусного расстояния" value={focus} unit="см" min={10} max={30}
+        onChange={setFocus} onCommit={changed} />
+      <dl className="lab-readouts"><Readout title="Увеличение m"
+        value={image.atFocus ? "—" : n(image.magnification, 2)} unit="" /></dl>
+    </details>
+  </div>;
 }
-function Wave({ changed, observe }) {
+function Wave({ changed }) {
   const reduce = useReducedMotion();
   const [speed,setSpeed] = useState(20), [frequency,setFrequency] = useState(1), [amplitude,setAmplitude] = useState(.4);
   const [running, setRunning] = useState(false);
+  const [quarter, setQuarter] = useState(0);
   const time = useRef(0);
   const wave = useRef(null), point = useRef(null);
   const clip = useId();
@@ -127,54 +197,81 @@ function Wave({ changed, observe }) {
     }).join(" ");
   }, [amplitude, periodWidth]);
 
-  const paint = useCallback(() => {
+  const displacement = useCallback(phase => amplitude * Math.sin(2 * Math.PI * (140 / periodWidth - phase)), [amplitude, periodWidth]);
+  const paint = useCallback(phase => {
     const curve = wave.current, marker = point.current;
     if (!curve || !marker) return;
-    const phase = time.current * frequency % 1;
     curve.setAttribute("transform", `translate(${phase * periodWidth} 0)`);
-    marker.setAttribute("cy", 150 - amplitude * 110 * Math.sin(2 * Math.PI * (140 / periodWidth - phase)));
-  }, [amplitude, frequency, periodWidth]);
-  useLayoutEffect(() => { paint(); }, [paint]);
+    marker.setAttribute("transform", `translate(0 ${150 - 110 * displacement(phase)})`);
+  }, [displacement, periodWidth]);
+  useLayoutEffect(() => {
+    paint(reduce ? quarter / 4 : time.current * frequency % 1);
+  }, [paint, frequency, quarter, reduce]);
   useEffect(() => {
     if (!running || reduce) return undefined;
     let frame, previous;
     const tick = now => {
       time.current += Math.min((now - (previous ?? now)) / 1000, .05);
       previous = now;
-      paint();
+      paint(time.current * frequency % 1);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [running, reduce, paint]);
+  }, [running, reduce, frequency, paint]);
 
-  useEffect(() => { observe(speed === 20 && frequency === 2); }, [observe, speed, frequency]);
+  const sample = displacement(quarter / 4);
 
-  return <><div className="lab-visual"><svg viewBox="0 0 640 275" role="img"
-    aria-label={"Поперечная волна. Длина " + n(s.wavelength) + " м. Отмеченная точка движется вверх и вниз."}>
-    <defs><clipPath id={clip}><rect x="50" y="54" width="560" height="187" /></clipPath></defs>
-    <path className="lab-axis" d="M50 150H610" />
-    <path className="lab-medium-track" d="M190 65V235" />
-    <g clipPath={`url(#${clip})`}><path ref={wave} className="lab-curve" d={line} /></g>
-    <circle ref={point} className="lab-point" cx="190" r="7" />
-    {[0,20,40].map(x => <text key={x} x={50+x*14} y="258" textAnchor={x===40 ? "end" : "middle"}>{x}{x===40 && " м"}</text>)}
-    <text x="190" y="41" textAnchor="middle">Точка среды</text>
-    <path className="lab-direction" d="M470 48h75m-10-6 10 6-10 6" /><text x="470" y="30">Волна</text>
-    </svg></div>
-    <div className="lab-playback">
-      <Button variant="secondary" disabled={Boolean(reduce)} onClick={() => setRunning(value => !value)}>
-        {running && !reduce ? <Pause /> : <Play />}{running && !reduce ? "Пауза" : "Запустить"}
-      </Button>
-      <Button variant="ghost" onClick={() => { time.current = 0; paint(); }}><RotateCcw />В начало</Button>
-      {reduce && <span>Движение уменьшено в настройках устройства.</span>}
+  return <>
+    <div className="lab-visual lab-wave-visual">
+      <div className="lab-wave-legend" aria-hidden="true">
+        <span><i />Лента на верёвке</span><span>Волна вправо →</span>
+      </div>
+      <svg viewBox="0 47 640 230" className="lab-wave-plot" role="img"
+        aria-label={`Поперечная волна длиной ${n(s.wavelength, 2)} м. Лента поднимается и опускается у отметки 10 м.`}>
+        <defs><clipPath id={clip}><rect x="50" y="54" width="560" height="187" /></clipPath></defs>
+        <path className="lab-axis" d="M50 150H610" />
+        <path className="lab-medium-track" d="M190 56V253" />
+        <g clipPath={`url(#${clip})`}><path ref={wave} className="lab-curve" d={line} /></g>
+        <g ref={point} className="lab-wave-sample" transform="translate(0 150)">
+          <LessonProp name="wave-ribbon" x={178} y={-8} width={22} height={50} />
+          <circle className="lab-point" cx="190" r="6" />
+        </g>
+      </svg>
+      <div className="lab-wave-ticks" aria-hidden="true"><span>0</span><span>20</span><span>40 м</span></div>
+      <dl className="lab-wave-readouts">
+        <div><dt>Длина волны λ</dt><dd>{n(s.wavelength, 2)} <span>м</span></dd></div>
+        <div><dt>Период T</dt><dd>{n(s.period, 2)} <span>с</span></dd></div>
+      </dl>
+    </div>
+    <div className="lab-playback lab-wave-playback">
+      {reduce
+        ? <Button variant="secondary" aria-label="На четверть периода вперёд" onClick={() => setQuarter(value => (value + 1) % 4)}>
+            <StepForward />Шаг на ¼T
+          </Button>
+        : <Button variant="secondary" onClick={() => setRunning(value => !value)}>
+            {running ? <Pause /> : <Play />}{running ? "Пауза" : "Запустить"}
+          </Button>}
+      <Button variant="ghost" onClick={() => {
+        time.current = 0;
+        setQuarter(0);
+        paint(0);
+      }}><RotateCcw />В начало</Button>
+      {reduce && <span className="wave-displacement" role="status">Смещение ленты {n(Math.abs(sample) < 0.005 ? 0 : sample, 2)} м</span>}
     </div>
     <div className="lab-controls">
       <Control label="Скорость волны" value={speed} unit="м/с" min={10} max={50} step={5} onChange={setSpeed} onCommit={changed} />
       <Control label="Частота" value={frequency} unit="Гц" min={.5} max={5} step={.5} onChange={setFrequency} onCommit={changed} />
-      <Control label="Амплитуда" value={amplitude} unit="м" min={.1} max={.7} step={.1} onChange={setAmplitude} onCommit={changed} />
     </div>
-    <dl className="lab-readouts"><Readout title="Длина волны λ" value={n(s.wavelength,2)} unit="м" /><Readout title="Период T" value={n(s.period,2)} unit="с" /></dl><p className="lab-caption">Профиль идёт вправо, выделенная точка остаётся на своём месте по горизонтали. Масштаб вертикальных отклонений увеличен.</p></>;
+    <details className="instrument-settings" data-nodrag>
+      <summary>Амплитуда · {n(amplitude)} м</summary>
+      <Control label="Амплитуда" value={amplitude} unit="м" min={.1} max={.7} step={.1} onChange={setAmplitude} onCommit={changed} />
+    </details>
+    <p className="lab-caption">За один период гребень проходит {n(s.wavelength, 2)} м. Лента за это время возвращается к прежней высоте. Масштаб по вертикали увеличен.</p>
+  </>;
 }
+const motionPlotWidth = 640;
+
 function motionMarkers(v0, a, project) {
   const byPosition = new Map();
   for (let second = 0; second <= MOTION_DURATION; second++) {
@@ -183,60 +280,114 @@ function motionMarkers(v0, a, project) {
     byPosition.get(x).push(second);
   }
 
-  const rowEnds = [];
   return [...byPosition.entries()].sort(([left], [right]) => left - right).map(([position, seconds]) => {
-    const x = project(position);
-    const label = seconds.length === MOTION_DURATION + 1 ? `0–${MOTION_DURATION}` : seconds.join(", ");
-    // Reserve space for the digits at the larger mobile text size.
-    const halfWidth = label.length * 10 + 4;
-    const freeRow = rowEnds.findIndex(end => end <= x - halfWidth);
-    const row = freeRow === -1 ? rowEnds.length : freeRow;
-    rowEnds[row] = x + halfWidth;
-    const minor = seconds.every(second => second > 3 && second < MOTION_DURATION && second !== 5);
-    return { x, label, row, minor };
+    const label = seconds.length === MOTION_DURATION + 1 ? `0–${MOTION_DURATION}` : seconds.join(" и ");
+    const minor = seconds.length === 1 && seconds.every(second => second > 3 && second < MOTION_DURATION && second !== 5);
+    return { x: project(position), label, minor, position, repeated: seconds.length > 1 };
   });
 }
 
 const MotionRuler = memo(function MotionRuler({ markers }) {
   return <>
-    <path className="lab-axis" d="M40 240H610" /><text x="602" y="276" textAnchor="end">x, м</text>
-    {markers.map(({ x, row, minor }) => <g key={x}>
-      {row > 0 && !minor && <path className="lab-motion-guide" d={`M${x} ${232 - row * 33}V235`} />}
-      <circle cx={x} cy="240" r="4" className="lab-tick" />
-    </g>)}
-    {markers.filter(mark => !mark.minor).map(({ x, label, row }) => <text key={x} className="lab-motion-label"
-      x={x} y={222 - row * 33} textAnchor="middle">{label}</text>)}
+    <path className="lab-axis" d="M40 240H610" />
+    {markers.map(({ x }) => <circle key={x} cx={x} cy="240" r="4" className="lab-tick" />)}
   </>;
 });
 
-function Motion({ changed, observe }) {
+const MotionRulerLabels = memo(function MotionRulerLabels({ markers }) {
+  const labels = useRef(null);
+  useLayoutEffect(() => {
+    const root = labels.current;
+    const marks = [...root.querySelectorAll(".lab-motion-time-label")];
+    const fit = () => {
+      const width = root.clientWidth;
+      if (!width) return;
+      // Measure the rendered text to include the browser's minimum font size.
+      const boxes = marks.map(mark => mark.getBoundingClientRect());
+      const lineHeight = Math.ceil(Math.max(...boxes.map(box => box.height))) + 6;
+      const laneEnds = [];
+      marks.forEach((mark, index) => {
+        const item = mark.parentElement;
+        const center = Number(item.dataset.markX) * width / motionPlotWidth;
+        const start = Math.max(0, Math.min(center - boxes[index].width / 2, width - boxes[index].width));
+        const freeLane = laneEnds.findIndex(end => start >= end + 6);
+        const lane = freeLane < 0 ? laneEnds.length : freeLane;
+        item.style.setProperty("--label-left", `${start}px`);
+        item.style.setProperty("--label-top", `${7 + lane * lineHeight}px`);
+        laneEnds[lane] = start + boxes[index].width;
+      });
+      root.style.height = `${7 + laneEnds.length * lineHeight}px`;
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", fit);
+      return () => window.removeEventListener("resize", fit);
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(root);
+    marks.forEach(mark => observer.observe(mark));
+    return () => observer.disconnect();
+  }, [markers]);
+
+  return <ol className="lab-motion-time-labels" ref={labels} aria-label="Время у меток положения">
+    {markers.filter(mark => !mark.minor).map(({ x, label, position, repeated }) => <li key={x} data-mark-x={x}
+      style={{ "--mark-position": `${x / motionPlotWidth * 100}%` }}>
+      <span className="lab-motion-time-label">{label}</span>
+      <span className="sr-only"> {repeated ? "секунд" : "с"}, координата {n(position, 2)} м</span>
+    </li>)}
+  </ol>;
+});
+
+function motionReading(v0, a, t) {
+  if (a === 0) return v0 === 0
+    ? "Тележка остаётся в начальной точке."
+    : "Скорость постоянна. За равные промежутки времени тележка проходит равные пути.";
+  if (a > 0) return "Скорость растёт. С каждой секундой тележка проходит всё больший путь.";
+  if (v0 === 0) return t === 0
+    ? "Тележка пока стоит в начале отсчёта. Ускорение направлено влево."
+    : "Тележка разгоняется влево. Координата отрицательна, путь растёт.";
+
+  const stopTime = -v0 / a;
+  if (stopTime > MOTION_DURATION) return "Скорость уменьшается. За время показа тележка ещё не успеет остановиться.";
+  if (t < stopTime) return "Тележка ещё движется вправо. Отрицательное ускорение уменьшает её скорость.";
+  const stop = motionState(v0, a, stopTime);
+  return <>При t = {n(stopTime, 2)} с тележка остановилась в точке {n(stop.x, 2)} м.{" "}
+    {t > stopTime ? "Теперь координата убывает, а пройденный путь растёт." : "В этот миг проекция скорости равна нулю."}</>;
+}
+
+function Motion({ changed, initial }) {
   const reduce = useReducedMotion();
-  const [v0, setV0] = useState(0);
-  const [a, setA] = useState(2);
-  const point = useRef(null), arrow = useRef(null), drawFrame = useRef(null);
+  const [v0, setV0] = useState(initial?.startSpeed ?? 0);
+  const [a, setA] = useState(initial?.acceleration ?? 2);
+  const cart = useRef(null), point = useRef(null), arrow = useRef(null), drawFrame = useRef(null);
   const {t, timeRef, playing, setPlaying, seek} = useClock([], {
     loop:false, resetOnChange:false, autoPlay:false, drawFrame, rate:2,
   });
   useEffect(() => { if (reduce && playing) setPlaying(false); }, [reduce, playing, setPlaying]);
 
-  const { project, markers, distances } = useMemo(() => {
+  const { track, project, markers, distances } = useMemo(() => {
     const track = motionTrack(v0, a, MOTION_DURATION);
     const max = Math.max(10, track.max);
-    const project = x => 60 + (x - track.min) / (max - track.min) * 520;
+    const project = x => 72 + (x - track.min) / (max - track.min) * 496;
     return {
+      track,
       project,
       markers: motionMarkers(v0, a, project),
-      distances: [1, 2, 3].map(second => n(track.distance(second - 1, second), 2)).join(" / "),
+      distances: [1, 2, 3].map(second => n(track.distance(second - 1, second), 2)),
     };
   }, [v0, a]);
   const { v, x } = motionState(v0, a, t);
+  const path = track.distance(0, t);
   const velocity = n(v, 2);
+  // Match the direction to the sample shown on the dial, even at the reversal.
+  const direction = Math.sign(v);
+  const coordinate = n(x, 4), distance = n(path, 4);
   const vmax = Math.max(1, Math.abs(v0), Math.abs(motionState(v0, a, MOTION_DURATION).v));
   useLayoutEffect(() => {
     const draw = time => {
       const state = motionState(v0, a, time);
       const pointX = project(state.x);
-      const direction = Math.sign(state.v);
+      cart.current.setAttribute("transform", `translate(${pointX} 0)`);
       point.current.setAttribute("cx", pointX);
       arrow.current.setAttribute("visibility", direction ? "visible" : "hidden");
       if (!direction) return;
@@ -246,82 +397,74 @@ function Motion({ changed, observe }) {
     drawFrame.current = draw;
     draw(timeRef.current);
     return () => { drawFrame.current = null; };
-  }, [v0, a, project, timeRef, vmax]);
-
-  useEffect(() => { observe(v0 === 2 && a === 2); }, [observe, v0, a]);
+  }, [v0, a, project, timeRef, vmax, direction]);
 
   return <>
-    <div className="lab-visual"><svg viewBox="0 0 640 300" role="img" aria-label={"Движение: начальная скорость " + v0 + " м/с, ускорение " + a + " м/с². В момент " + n(t,1) + " с координата " + n(x,1) + " м, скорость " + velocity + " м/с."}>
-      <MotionRuler markers={markers} />
-      <circle ref={point} className="lab-point" cy="240" r="9" />
-      <path ref={arrow} className="lab-direction" />
-    </svg></div>
+    <div className="lab-visual lab-motion-visual">
+      <p aria-hidden="true">Время у меток, с</p>
+      <svg viewBox={`0 32 ${motionPlotWidth} 216`} role="img" aria-label={`Тележка на рельсе. Метки показывают, где она была каждую секунду. В момент ${n(t)} с координата ${coordinate} м, пройдено ${distance} м, проекция скорости ${velocity} м/с.`}>
+        <path className="lab-motion-rail" d="M28 127H620" />
+        <g ref={cart} className="lab-motion-cart">
+          <path className="lab-motion-register" d="M0 130V240" />
+          <LessonProp name="purple-cart" x={-65} y={78} width={130} height={49} />
+        </g>
+        <MotionRuler markers={markers} />
+        <circle ref={point} className="lab-point" cy="240" r="9" />
+        <path ref={arrow} className="lab-direction" />
+      </svg>
+      <MotionRulerLabels markers={markers} />
+    </div>
     <div className="lab-playback">
       <Button variant="secondary" disabled={Boolean(reduce)} onClick={() => setPlaying(value => !value)}>
-        {playing ? <Pause /> : <Play />}{playing ? "Пауза" : t === MOTION_DURATION ? "Запустить заново" : "Запустить"}
+        {playing ? <Pause /> : <Play />}{playing ? "Пауза" : t === MOTION_DURATION ? "Ещё раз" : "Пуск"}
       </Button>
       <Button variant="ghost" onClick={() => seek(0)}><RotateCcw />В начало</Button>
-      {reduce && <span>Движение уменьшено в настройках устройства.</span>}
+      {reduce && <span>Можно менять время вручную.</span>}
     </div>
-    <div className="lab-controls">
-      <Control label="Начальная скорость" value={v0} unit="м/с" min={0} max={20} onChange={setV0} onCommit={changed} />
-      <Control label="Ускорение" value={a} unit="м/с²" min={-4} max={4} step={0.5} onChange={setA} onCommit={changed} />
+    <div className="lab-motion-time">
       <Control label="Время" value={t} unit="с" min={0} max={MOTION_DURATION} step={0.1} onChange={seek} onCommit={changed} />
     </div>
-    <dl className="lab-readouts">
-      <Readout title="Координата x(t)" value={n(x,1)} unit="м" />
-      <Readout title="Скорость υ(t)" value={velocity} unit="м/с" />
-      <Readout title="Путь за 1-ю / 2-ю / 3-ю с" value={distances} unit="м" />
+    <div className="lab-motion-instants" role="group" aria-label="Сравнить положение в три момента времени">
+      {[4, 5, 6].map(second => <Button key={second} type="button" variant="ghost"
+        aria-pressed={!playing && t === second} onClick={() => { seek(second); changed(); }}>{second} с</Button>)}
+    </div>
+    <dl className="lab-readouts lab-motion-readouts">
+      <Readout title="Координата" value={coordinate} unit="м" />
+      <Readout title="Весь путь" value={distance} unit="м" />
+      <Readout title="Проекция скорости" value={velocity} unit="м/с" />
     </dl>
-    <p className="lab-caption">Отметки показывают положение тела каждую секунду. Сравни путь за первые три секунды. При старте с места и ненулевом ускорении эти пути относятся как 1 : 3 : 5.</p>
+    <p className="lab-caption" role="status">{motionReading(v0, a, t)}</p>
+    <div className="lab-controls lab-motion-parameters">
+      <Control label="Начальная скорость" value={v0} unit="м/с" min={0} max={20} onChange={setV0} onCommit={changed} />
+      <Control label="Ускорение" value={a} unit="м/с²" min={-4} max={4} step={0.5} onChange={setA} onCommit={changed} />
+    </div>
+    <div className="lab-motion-intervals">
+      <p>Путь за каждую из первых трёх секунд</p>
+      <dl className="lab-readouts">
+        {distances.map((distance, index) => <Readout key={index} title={`${index + 1}-я секунда`} value={distance} unit="м" />)}
+      </dl>
+    </div>
   </>;
 }
-const PREDICTIONS = {
-  gas: { question:"Один моль газа при 300 K занимает 10 л. Каким станет давление при 20 л и той же температуре?",
-    choices:["Вдвое больше","Вдвое меньше","Таким же"], answer:1, setup:"Выставь 20 л и 300 K.",
-    why:"Произведение pV при постоянной температуре сохраняется. Вдвое большему объёму соответствует вдвое меньшее давление." },
-  circuit: { question:"Источник 12 В питает резисторы 4 Ом и 8 Ом. Каким станет общий ток, если последовательное соединение заменить параллельным?",
-    choices:["1 А","3 А","4,5 А"], answer:2, setup:"Выбери параллельное соединение, 12 В, 4 Ом и 8 Ом.",
-    why:"В каждой ветви действует всё напряжение источника. Токи 12/4 = 3 А и 12/8 = 1,5 А складываются." },
-  lens: { question:"Предмет в 40 см от собирающей линзы с фокусом 20 см. На каком расстоянии от линзы появится изображение, если приблизить предмет до 30 см?",
-    choices:["12 см","30 см","60 см"], answer:2, setup:"Выбери собирающую линзу, фокус 20 см и предмет на расстоянии 30 см.",
-    why:"Из 1/b = 1/20 − 1/30 получается b = 60 см. По мере приближения предмета к фокусу действительное изображение удаляется." },
-  wave: { question:"Скорость волны 20 м/с. Частоту увеличивают с 1 до 2 Гц. Какое расстояние будет между соседними гребнями?",
-    choices:["10 м","20 м","40 м"], answer:0, setup:"Поставь скорость 20 м/с и частоту 2 Гц.",
-    why:"За один период гребень проходит длину волны. При частоте 2 Гц период равен 0,5 с, поэтому расстояние равно 10 м." },
-  motion: { question:"Ускорение 2 м/с². Тележка стартует уже со скоростью 2 м/с. Какие пути она пройдёт за первую, вторую и третью секунды?",
-    choices:["1, 3 и 5 м","3, 5 и 7 м","2, 4 и 6 м"], answer:1, setup:"Поставь начальную скорость 2 м/с и ускорение 2 м/с².",
-    why:"За каждую секунду начальная скорость добавляет по 2 м к путям при старте с места. Получаются 3, 5 и 7 м." },
-};
-
-function Prediction({ trial, matched }) {
-  const [choice, setChoice] = useState(null);
-  const [checked, setChecked] = useState(false);
-  return <details className="lab-prediction" data-nodrag>
-    <summary><FlaskConical size={18} aria-hidden="true" />Сделать прогноз<ChevronDown size={16} aria-hidden="true" /></summary>
-    <p>{trial.question}</p>
-    <ToggleGroup type="single" aria-label="Твой прогноз" value={choice ?? ""} onValueChange={value => {
-      if (value) { setChoice(value); setChecked(false); }
-    }}>{trial.choices.map((label,i) => <ToggleGroupItem key={label} value={String(i)}>{label}</ToggleGroupItem>)}</ToggleGroup>
-    {choice !== null && <><p>{trial.setup} Сравни свой прогноз с показаниями.</p>
-      <Button variant="secondary" disabled={!matched} onClick={() => setChecked(true)}>Сопоставить с опытом</Button></>}
-    {checked && matched && <p role="status"><strong>{Number(choice) === trial.answer ? "Прогноз совпал. " : "Получился другой результат. "}</strong>{trial.why}</p>}
-  </details>;
-}
-
 export function StudyLab({ block, lesson }) {
-  const [matched,setMatched] = useState(false);
   const Lab = {gas:Gas,circuit:Circuit,lens:Lens,wave:Wave,motion:Motion}[block.lab];
-  const [prompt, ...followUp] = block.paragraphs ?? [];
+  const [example, setExample] = useState(0);
+  const [intro, ...followUp] = block.paragraphs ?? [];
+  const practice = block.practice && new URLSearchParams({ task: block.practice.taskId, from: "lesson-lab" });
   return <>
     <h2 id="lesson-step-title" className="lesson-step-title">{block.title}</h2>
-    {prompt && <p className="lesson-paragraph lesson-lead"><Rich text={prompt} /></p>}
+    {intro && <p className="lesson-paragraph lesson-lead"><Rich text={intro} /></p>}
     <section className={"study-lab lab-"+block.lab} aria-label={block.title}>
-      {PREDICTIONS[block.lab] && <Prediction trial={PREDICTIONS[block.lab]} matched={matched} />}
-      {Lab && <Lab observe={setMatched} changed={()=>trackUnique("model",lesson.slug+":"+block.id)} />}
+      {Lab && <Lab key={example} initial={block.initial} changed={()=>trackUnique("model",lesson.slug+":"+block.id)} />}
+      {Lab && <Button type="button" className="lab-restore" variant="ghost" onClick={() => setExample(value => value + 1)}>
+        <RotateCcw aria-hidden="true" />Вернуть условия примера
+      </Button>}
       {followUp.length > 0 && <aside className="lab-follow-up">
         {followUp.map(p => <p key={p}><Rich text={p} /></p>)}
       </aside>}
+      {practice && <Button asChild variant="secondary" className="lab-practice-link">
+        <Link to={"/trainer/" + lesson.slug + "?" + practice}>{block.practice.label}<ArrowRight size={16} aria-hidden="true" /></Link>
+      </Button>}
     </section>
   </>;
 }

@@ -1,0 +1,176 @@
+.lesson-figure:is([data-figure="spring-marks"],[data-figure="static-friction"],[data-figure="friction-ramp"],[data-figure="rope-pull"],[data-figure="tyre-mark"]) {
+  grid-template-columns:minmax(0,1fr);
+  padding:0;
+  gap:12px;
+  background:none;
+}
+
+.bending-strip {
+  aspect-ratio:560/272;
+  width:100%;
+  overflow:hidden;
+}
+.bending-strip > img {
+  display:block;
+  width:700%;
+  max-width:none;
+  height:auto;
+}
+.tyre-mark { width:100%; max-width:32rem; margin-inline:auto; }
+.tyre-mark .lesson-readout-options { margin-bottom:8px; }
+.tyre-mark .observation > svg { display:block; width:100%; border-radius:12px; }
+
+.spring-measurement { max-width:510px; color:var(--resume-ink); }
+.spring-measurement > svg { display:block; width:100%; }
+.spring-reference { fill:none; stroke:#8a758e; stroke-width:1.4; stroke-dasharray:4 4; }
+.spring-pin { fill:none; stroke:#68486d; stroke-linecap:round; stroke-width:2; }
+.spring-length { fill:none; stroke:#77519a; stroke-width:1.65; }
+.spring-measurements {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border-top:1px solid #d9c7db;
+  margin:0;
+  padding-top:7px;
+  text-align:center;
+}
+.spring-measurements dt { font-size:1rem; font-weight:650; line-height:1.25; }
+.spring-measurements dd {
+  margin:2px 0 0;
+  color:var(--resume-wine);
+  font-size:.9375rem;
+  line-height:1.3;
+}
+.spring-measurements :is(dt,dd) { font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+:is(.friction-study,.friction-angles,.friction-task-forces,.friction-limit) {
+  --friction-ink:var(--resume-ink);
+  --friction-paper:var(--graphic-paper,#fffcfa);
+  --friction-guide:#9d899f;
+  --friction-static:#77519a;
+  --friction-slide:#286b66;
+  --friction-pull:#94551e;
+  --friction-marker:#ffcf94;
+  color:var(--friction-ink);
+}
+.friction-study {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,256px),1fr));
+  gap:17px 24px;
+  align-items:start;
+}
+.friction-installation,.friction-chart { min-width:0; }
+.friction-installation .lesson-readout-options { margin-bottom:12px; }
+.friction-angles { width:100%; max-width:440px; margin-inline:auto; }
+.friction-angles > svg { display:block; width:100%; max-width:370px; margin:0 auto 8px; }
+.friction-angles p { margin:12px 0 0; line-height:1.5; }
+.friction-angles .friction-task-values dd { color:var(--force-color); }
+.friction-control {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:3px 10px;
+  align-items:baseline;
+  margin-bottom:6px;
+  font-size:1rem;
+  line-height:1.28;
+}
+.friction-control output { color:var(--friction-pull); font-weight:700; white-space:nowrap; }
+.friction-control > .lesson-reflection-slider { grid-column:1/-1; }
+.friction-sandpaper {
+  display:block;
+  width:100%;
+  border-radius:11px;
+  background:#403454;
+  overflow:hidden;
+}
+.friction-start-line { fill:none; stroke:#e6dfeb; stroke-dasharray:3 3; stroke-width:1.5; }
+.friction-result { margin-top:9px; }
+.friction-result p { margin:0 0 5px; font-size:1rem; font-weight:650; line-height:1.28; }
+:is(.friction-result dl,.friction-task-values) {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px 12px;
+  margin:0;
+}
+:is(.friction-result dl,.friction-task-values) > div {
+  flex:1 0 max-content;
+  max-width:100%;
+  padding-top:5px;
+  border-top:1px solid var(--force-color,var(--friction-guide));
+}
+:is(.friction-result dl,.friction-task-values) dt { font-size:.875rem; line-height:1.28; }
+:is(.friction-result dl,.friction-task-values) dd {
+  margin:2px 0 0;
+  font-size:1rem;
+  font-weight:650;
+  line-height:1.25;
+}
+.friction-result dl > div:first-child { border-color:var(--friction-slide); }
+
+.friction-chart { font-size:.9375rem; line-height:1.18; }
+.friction-axis-y { margin:0 0 1px 5px; }
+.friction-plot { position:relative; }
+.friction-plot svg { display:block; width:100%; }
+.friction-tick-y,.friction-tick-x { position:absolute; font-variant-numeric:tabular-nums; }
+.friction-tick-y { transform:translate(-100%,-50%); }
+.friction-tick-x { top:calc(79% + 5px); transform:translateX(-50%); }
+.friction-axis-x { margin:-4px 7px 0 0; text-align:right; }
+.friction-guides { stroke:var(--friction-guide); stroke-width:1.25; stroke-dasharray:3.5 4; fill:none; }
+.friction-static-line,.friction-sliding-line { stroke-width:3; stroke-linecap:round; fill:none; }
+.friction-static-line { stroke:var(--friction-static); }
+.friction-sliding-line { stroke:var(--friction-slide); stroke-dasharray:7 4; }
+.friction-closed-point { fill:var(--friction-static); }
+.friction-open-point { fill:var(--friction-paper); stroke:var(--friction-slide); stroke-width:2; }
+.friction-current-point { fill:var(--friction-marker); stroke:var(--friction-ink); stroke-width:1.7; }
+.friction-key { display:flex; flex-wrap:wrap; gap:5px 14px; margin:6px 0 0; padding:0; list-style:none; }
+.friction-key li { display:flex; align-items:center; gap:6px; }
+.friction-key li::before { content:""; width:15px; flex:none; border-top:2px solid var(--friction-static); }
+.friction-key .friction-sliding-key::before { border-top:2px dashed var(--friction-slide); }
+
+.friction-task-forces > svg { display:block; width:100%; max-width:420px; margin:0 auto; }
+.friction-task-balance { display:grid; gap:8px; align-items:center; }
+.friction-balance-graphic { position:relative; width:100%; max-width:370px; margin-inline:auto; }
+.friction-balance-graphic > svg { display:block; width:100%; }
+.friction-force-mark {
+  position:absolute;
+  transform:translateY(-50%);
+  font-size:1rem;
+  line-height:1.1;
+  font-weight:650;
+}
+.friction-force-mark[data-before=true] { transform:translate(-100%,-50%); }
+.friction-task-surface { stroke:#b8a2bb; stroke-width:2; }
+.friction-angle { stroke:var(--friction-pull); fill:none; stroke-width:1.8; }
+.friction-task-values dt b { color:var(--force-color,currentColor); }
+.friction-limit { padding:8px 0 2px; }
+.friction-limit-scale {
+  overflow:hidden;
+  height:8px;
+  border-radius:10px;
+  border:1px solid var(--friction-guide);
+}
+.friction-limit-scale span { display:block; width:60%; height:100%; background:#9b6ba7; }
+.friction-limit-labels { margin-top:7px; justify-content:space-between; }
+.friction-limit-labels > div { flex:none; padding-top:0; border:0; }
+.friction-limit-labels > div:last-child { text-align:right; }
+
+@media (min-width:900px) {
+  .friction-task-balance { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:14px; }
+  .friction-task-balance .friction-task-values { display:grid; }
+}
+@media (max-width:420px) {
+  .lesson-figure:is([data-figure="spring-marks"],[data-figure="static-friction"],[data-figure="friction-ramp"],[data-figure="rope-pull"],[data-figure="tyre-mark"]) { margin-inline:-6px; }
+}
+@media (forced-colors:active) {
+  :is(.friction-study,.friction-angles,.friction-task-forces,.friction-limit) {
+    --friction-ink:CanvasText;
+    --friction-paper:Canvas;
+    --friction-guide:GrayText;
+    --friction-static:CanvasText;
+    --friction-slide:CanvasText;
+    --friction-pull:LinkText;
+    --friction-marker:Highlight;
+  }
+  .friction-sandpaper { forced-color-adjust:none; }
+  .spring-reference,.spring-length,.spring-pin,.friction-task-surface { stroke:CanvasText; }
+  .friction-limit-scale span { background:CanvasText; forced-color-adjust:none; }
+}

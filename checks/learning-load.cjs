@@ -89,6 +89,8 @@ function sourceModule(input) {
       useGame: () => realGameMode ? sourceModule(path.join(frontend, 'src/lib/game.js')).useGame() : ({ joules: 200, mistakes: [], ...gameSnapshot, learningChecks: gameActions.learningChecks,
         solved: [...(gameSnapshot.solved ?? []), ...gameActions.solved.map(([id]) => sourceModule(path.join(frontend, 'src/lib/progressIds.js')).canonicalTaskId(id))] }),
       trainerProgressAt: (...args) => sourceModule(path.join(frontend, 'src/lib/game.js')).trainerProgressAt(...args),
+      trainerScheduledRecallAt: (...args) => sourceModule(path.join(frontend, 'src/lib/game.js')).trainerScheduledRecallAt(...args),
+      trainerRecallAt: (...args) => sourceModule(path.join(frontend, 'src/lib/game.js')).trainerRecallAt(...args),
       saveTrainerSolution: (...args) => realGameMode ? sourceModule(path.join(frontend, 'src/lib/game.js')).saveTrainerSolution(...args) : gameActions.solved.push(args) > 0,
       failTask: (...args) => realGameMode ? sourceModule(path.join(frontend, 'src/lib/game.js')).failTask(...args) : gameActions.failed.push(args),
       syncQuestTasks: (...args) => { if (realGameMode) return sourceModule(path.join(frontend, 'src/lib/game.js')).syncQuestTasks(...args); },
@@ -104,12 +106,15 @@ function sourceModule(input) {
     if (name === '@/components/shared/MotionModel') return { MotionModel: visual };
     if (name === '@/components/shared/VtGraph') return { VtGraph: visual };
     if (name === '@/components/shared/Vectors') return { Vectors: visual };
-    if (name === 'framer-motion') return { AnimatePresence: asFragment, motion: { article: motionArticle, create: motionCreate }, useReducedMotion: () => reduceMotion, useInView: () => true, useDragControls: () => ({ start() {} }) };
+    if (name === 'framer-motion') return { AnimatePresence: asFragment, motion: { article: motionArticle, create: motionCreate }, useReducedMotion: () => reduceMotion, useInView: () => true, useDragControls: () => ({ start() {} }),
+      useMotionValue: value => ({ get: () => value, set() {}, on() {}, destroy() {} }), useTransform: (value, map) => ({ get: () => map(value.get()) }),
+      useMotionValueEvent: () => {}, useAnimationFrame: () => {} };
     return name.startsWith('@/') ? sourceModule(path.join(frontend, 'src', name.slice(2)))
       : name.startsWith('.') ? sourceModule(path.resolve(path.dirname(filename), name)) : req(name);
   };
   vm.runInNewContext(code, { module, exports: module.exports, require: requireModule, console, window, document, process, TextEncoder, localStorage: dom.window.localStorage,
-    requestAnimationFrame: global.requestAnimationFrame, cancelAnimationFrame: global.cancelAnimationFrame, setTimeout, clearTimeout }, { filename });
+    requestAnimationFrame: global.requestAnimationFrame, cancelAnimationFrame: global.cancelAnimationFrame, setTimeout, clearTimeout,
+    URLSearchParams: dom.window.URLSearchParams, URL: dom.window.URL }, { filename });
   return module.exports;
 }
 
@@ -118,8 +123,9 @@ const Trainer = sourceModule(path.join(frontend, 'src/variants/a/TrainerA.jsx'))
 const Review = sourceModule(path.join(frontend, 'src/variants/a/ReviewA.jsx')).default;
 const { api } = sourceModule(path.join(frontend, 'src/lib/hooks.js'));
 const slug = 'review-topic';
+const getPathsByPage = { lesson: `/lessons/${slug}`, trainer: `/trainer/${slug}`, review: '/tasks' };
 const question = { id: 'q1', text: 'Введите число', kind: 'number', unit: 'м' };
-const lesson = { slug, title: 'Проверочный урок', grade: 9, chapter: 'Механика', blocks: [{ id: 'check', kind: 'check' }], quiz: [question] };
+const lesson = { slug, title: 'Проверочный урок', description: 'Как измерить расстояние?', grade: 9, chapter: 'Механика', blocks: [{ id: 'check', kind: 'check' }], quiz: [question] };
 const trainer = { title: 'Проверочный тренажёр', grade: 9, tasks: [{ ...question, id: 't1', code: 'В1', part: 'B', level: 1, hint: 'Подсказка' }] };
 const failure = status => Object.assign(new Error('Simulated HTTP ' + status), { response: { status } });
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -135,6 +141,11 @@ async function withPage(kind, seed, run, options = {}) {
   const reviewData = { items: options.reviewItems ?? [] };
   const key = kind === 'review' ? ['review', reviewIds] : [kind, slug];
   const data = options.data ?? (kind === 'lesson' ? lesson : trainer);
+  const getData = {
+    '/catalog': { sections: [], lessons: [] },
+    [getPathsByPage[kind]]: data,
+    ...options.getData,
+  };
   const state = { getStatus: 200, postStatus: 200, gets: 0, getPaths: [], posts: [], reviewPosts: [], reviewStatus: 200, holdGet: null, holdReview: null };
   gameActions = { solved: [], failed: [], learningChecks: {} };
   gameSnapshot = options.game ?? {};
@@ -152,9 +163,12 @@ async function withPage(kind, seed, run, options = {}) {
     }
     state.gets++;
     state.getPaths.push(config.url);
-    if (state.holdGet) await state.holdGet;
-    if (state.getStatus !== 200) throw failure(state.getStatus);
-    return { data: options.getData?.[config.url] ?? data, status: 200, config, headers: {} };
+    if (!Object.hasOwn(getData, config.url)) throw failure(404);
+    if (config.url !== '/catalog') {
+      if (state.holdGet) await state.holdGet;
+      if (state.getStatus !== 200) throw failure(state.getStatus);
+    }
+    return { data: getData[config.url], status: 200, config, headers: {} };
   };
   if (seed) client.setQueryData(key, kind === 'review' ? reviewData : data);
   const route = kind === 'review' ? Review : kind === 'lesson' ? Lesson : Trainer;
@@ -187,6 +201,7 @@ async function enter(input, value) {
 if (require.main === module) {
 for (const kind of ['lesson', 'trainer']) {
   const tid = kind === 'lesson' ? 'lesson-q1' : 'trainer-t1';
+  const topicPath = getPathsByPage[kind];
   test(`${kind}: a failed background GET keeps the exact card and typed answer`, async () => {
     await withPage(kind, true, async h => {
       await h.render();
@@ -214,6 +229,7 @@ for (const kind of ['lesson', 'trainer']) {
       h.state.getStatus = 503;
       await h.render();
       await h.waitFor(() => h.host.textContent.includes(kind === 'lesson' ? 'Урок не загрузился' : 'Задачи не загрузились'));
+      assert.deepEqual(h.state.getPaths, [topicPath]);
       const retry = [...h.host.querySelectorAll('button')].find(b => /снова|загрузку/.test(b.textContent));
       assert.ok(retry);
       h.state.getStatus = 200;
@@ -221,11 +237,11 @@ for (const kind of ['lesson', 'trainer']) {
       h.state.holdGet = new Promise(resolve => { release = resolve; });
       await act(() => retry.click());
       await h.flush();
+      assert.deepEqual(h.state.getPaths, [topicPath, topicPath]);
       assert.ok(!h.host.contains(retry) || retry.disabled, 'retry cannot submit again while loading');
       await act(async () => { release(); await tick(); });
       if (kind === 'lesson') { await h.waitFor(() => h.host.querySelector('[data-testid="lesson-next-btn"]')); await act(() => h.host.querySelector('[data-testid="lesson-next-btn"]').click()); }
       await h.waitFor(() => h.host.querySelector(`[data-testid="${tid}-input"]`));
-      assert.equal(h.state.gets, 2);
     });
   });
 
@@ -252,25 +268,24 @@ for (const kind of ['lesson', 'trainer']) {
   });
 }
 
-test('lesson: a genuine initial 404 still shows the unavailable-topic screen', async () => {
+test('lesson: an unknown slug returns 404 and shows the unavailable-topic screen', async () => {
   await withPage('lesson', false, async h => {
-    h.state.getStatus = 404;
     await h.render();
     await h.waitFor(() => h.host.textContent.includes('Этой темы пока нет'));
+    assert.deepEqual(h.state.getPaths, ['/lessons/missing-topic']);
     assert.equal(h.host.querySelector('a').getAttribute('href'), '/trainer/ravnouskorennoe-dvizhenie');
     assert.equal(h.host.querySelector('button'), null);
-  });
+  }, { entry: '/lesson/missing-topic' });
 });
 
 test('trainer: an obsolete topic offers a way back to the catalog without retrying the URL', async () => {
   await withPage('trainer', false, async h => {
-    h.state.getStatus = 404;
     await h.render();
     await h.waitFor(() => h.host.querySelector('[data-testid="trainer-topic-not-found"]'));
     assert.equal(h.host.querySelector('a').getAttribute('href'), '/practice');
     assert.equal(h.host.querySelector('button'), null);
-    assert.equal(h.state.gets, 1);
-  });
+    assert.deepEqual(h.state.getPaths, ['/trainer/missing-topic']);
+  }, { entry: '/trainer/missing-topic' });
 });
 }
 

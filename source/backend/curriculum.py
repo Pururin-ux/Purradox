@@ -1,5 +1,6 @@
 """Authored course content. Legacy response objects stay byte-compatible."""
 import json
+import re
 from pathlib import Path
 
 SECTIONS = [
@@ -10,6 +11,36 @@ SECTIONS = [
     {"id": "quantum", "title": "Квантовая физика", "short": "Фотоны и атомы", "art": "quark"},
     {"id": "nucleus", "title": "Физика атомного ядра", "short": "Ядро и превращения", "art": "cloud"},
 ]
+COURSE_PROGRAM = {
+    "year": 2027,
+    "source": "https://adu.by/images/2026/10/26-30/VI-VO/Programma-VI-Fizika-VO-rus-2027.pdf",
+}
+CT_FORMAT = {
+    "year": 2026, "total": 30, "partA": 10, "partB": 20, "durationMinutes": 210,
+    "source": "https://phys-ct.sdamgia.ru/doc/spec/spec_ct26_phys.pdf",
+}
+
+
+# One wording per section, kept apart from the lesson files.
+SECTION_GLOSSARY = {path.stem: json.loads(path.read_text(encoding="utf-8"))
+                    for path in sorted(Path(__file__).with_name("glossary").glob("*.json"))}
+
+
+TERM_MARKER = re.compile(r"\[\[([^\]]+)\]\]")
+
+
+def term_keys(block):
+    """Keys of the [[term]] markers a block mentions, wherever they sit."""
+    keys = set()
+    for found in TERM_MARKER.findall(json.dumps(block, ensure_ascii=False)):
+        shown, _, key = found.partition("|")
+        keys.add((key or shown).strip().lower())
+    return keys
+
+
+def shared_terms(node, shared):
+    keys = term_keys(node)
+    return {key: value for key, value in shared.items() if key in keys}
 
 
 def load_course(root=None):
@@ -25,6 +56,12 @@ def load_course(root=None):
             if item["id"] in used:
                 raise ValueError(f"Duplicate question: {item['id']}")
             used.add(item["id"])
+        shared = SECTION_GLOSSARY.get(record["lesson"]["section"], {})
+        for node in [*record["lesson"]["blocks"], *record["quiz"], *record["tasks"]]:
+            # Lesson files keep no definitions of their own.
+            terms = shared_terms(node, shared)
+            if terms:
+                node["glossary"] = terms
         records[slug] = record
     return records
 
@@ -58,5 +95,4 @@ def catalog():
             "taskCount": len(row["tasks"]), "quizCount": len(row["quiz"]),
         })
     return {"sections": SECTIONS, "lessons": sorted(lessons, key=lambda item: item["order"]),
-            "basis": {"year": 2026, "total": 30, "partA": 10, "partB": 20, "durationMinutes": 210,
-                      "source": "https://phys-ct.sdamgia.ru/doc/spec/spec_ct26_phys.pdf"}}
+            "program": COURSE_PROGRAM, "basis": CT_FORMAT}

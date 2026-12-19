@@ -5,7 +5,8 @@ const { createRequire } = require('node:module');
 const root = path.resolve(__dirname, '../..');
 const req = createRequire(path.join(root, 'source/frontend/package.json'));
 const katex = req('katex');
-const formulaFields = new Set(['tex', 'formula', 'find', 'given']);
+// questSourceTex keeps a formula's earlier TeX as a tracking key; it is TeX, not prose.
+const formulaFields = new Set(['tex', 'formula', 'find', 'given', 'questSourceTex']);
 const errors = [];
 const strictWarnings = new Set();
 let count = 0;

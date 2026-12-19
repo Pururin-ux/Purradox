@@ -1,0 +1,85 @@
+/* Layout shared with the report's figure placeholders. The scene styles are loaded on demand. */
+.fluid-readings,
+.pool-addends {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  font-size: .9rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.fluid-readings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: center;
+}
+
+.fluid-readings > div { display: grid; gap: 2px; justify-items: center; padding-inline: 3px; }
+.fluid-readings > div + div { border-inline-start: 1px solid #adc1c3; }
+.fluid-readings dd,
+.pool-addends dd { margin: 0; font-weight: 680; }
+
+.gravity-pair-readings, .gravity-distance-readings {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  margin:0;
+  font-size:15px;
+  line-height:1.4;
+}
+.gravity-pair-readings > div, .gravity-distance-readings > div {
+  flex:1 0 max-content;
+  max-width:100%;
+  padding-block-start:5px;
+  border-block-start:2px solid currentColor;
+}
+.gravity-pair-readings dt, .gravity-distance-readings dt { font-weight:650; }
+.gravity-pair-readings dd, .gravity-distance-readings dd { margin:2px 0 0; color:var(--resume-ink); }
+
+.gas-quantities { margin:0; border-block:1px solid #b5c9bf; }
+.gas-quantities > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 14px; padding:7px 3px; }
+.gas-quantities > div + div { border-top:1px solid #d2e0d7; }
+.gas-quantities dt { font-size:.93rem; line-height:1.32; }
+.gas-quantities dd { margin:0; font-size:.96rem; line-height:1.37; font-weight:650; }
+
+.phase-energy-stages { display:grid; gap:.72em; padding:0; margin:0; list-style:none; color:var(--resume-ink); font-size:.94rem; line-height:1.35; }
+.phase-energy-stages li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.3em .7em; }
+.phase-energy-stages li > span:first-child { min-inline-size:0; overflow-wrap:anywhere; }
+.phase-energy-stages strong { font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.phase-energy-track { display:block; flex:0 0 100%; height:7px; background:#ebe1eb; }
+.phase-energy-track > span { display:block; height:100%; }
+
+.wave-crest { padding:6px 0; }
+.wave-crest-total { margin:4px 0 0; color:var(--wave-amber); text-align:center; }
+.wave-crest-intervals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-inline:8.89%; color:var(--wave-amber); text-align:center; }
+.wave-crest-intervals span { border-inline-start:1px solid #d7bfae; }
+.wave-crest-intervals span:last-child { border-inline-end:1px solid #d7bfae; }
+.wave-crest .wave-reading { text-align:center; }
+
+.gravity-pair > svg, .gravity-distance-study > svg {
+  display:block;
+  width:min(100%,390px);
+  height:auto;
+  margin-inline:auto;
+}
+
+.wave-reading { margin:8px 0 0; font-size:.95rem; line-height:1.45; }
+
+.wave-study-drawing { display:block; width:100%; height:auto; }
+
+.wave-study {
+  min-width:0;
+  line-height:1.35;
+}
+
+.thermal-note { margin:.65em 0 0; color:var(--thermal-muted); font-size:.86rem; line-height:1.4; }
+
+.thermal-rail-row + .thermal-rail-row { margin-top:.78em; }
+
+.thermal-rail-label { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0 .6em; color:var(--thermal-rail-ink); font-size:.94rem; line-height:1.35; }
+
+.thermal-rail-label strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+.thermal-rail-row svg { display:block; width:100%; overflow:hidden; }
+
+.thermal-rails { width:100%; max-width:650px; }

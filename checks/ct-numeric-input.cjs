@@ -38,6 +38,7 @@ function sourceModule(input) {
   }).code;
   if (filename === target) code += '\nmodule.exports.TaskView = TaskView; module.exports.Exam = Exam;';
   const stub = name => {
+    if (name.endsWith('.css')) return {};
     if (name === '@/lib/sound') return { useSfx: () => () => {}, haptic: () => {} };
     if (name === '@/components/shared/Tex') return { Rich: ({ text }) => React.createElement(React.Fragment, null, text) };
     if (name === './lines') return { TAHI: { end: '', ahead: [''], intro: '' } };
@@ -56,6 +57,8 @@ function sourceModule(input) {
       hasAnswer: value => typeof value === 'string' ? /^[−-]?\d+$/.test(value) : value != null && !(Array.isArray(value) && !value.length) };
     if (name === '@/lib/hooks') return { useCtVariant: () => queryState, submitVariant: () => async () => {},
       submitCt: async () => {}, useUpdatedFeedback: (_, result) => ({ item: result }) };
+    // The reward layer is outside this fixture; the exam only asks it to stay quiet.
+    if (name === '@/lib/celebrate') return { useRewardHold: () => {} };
     if (name === '@/lib/game') return { useGame: () => ({ examResults:reports }), useProfileGeneration: () => null, readCtResult: () => undefined, dayKey: () => "today", trackUnique: () => true, recordCt: () => true };
     if (name === './ShellA') return { ShellA: ({ children }) => React.createElement(React.Fragment, null, children), LoadingA: () => React.createElement('div', { 'data-testid': 'loading-stub' }, 'Загрузка') };
     if (filename === target && (name.startsWith('.') || (name.startsWith('@/') && !name.startsWith('@/components/ui/')))) return {};

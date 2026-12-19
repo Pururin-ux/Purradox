@@ -68,9 +68,12 @@ export function useLegacyReviewMetadata(items) {
     },
   });
 }
-export function useReviewItems(ids, { variantId, priorAnswers } = {}) {
+export function useReviewItems(ids, { variantId, priorAnswers, feedbackVersion } = {}) {
   const unique = [...new Set(ids)].sort();
-  return useQuery({ queryKey: variantId ? ["review", variantId, unique, priorAnswers] : ["review", unique], enabled: unique.length > 0, staleTime: 60000,
+  const queryKey = variantId ? ["review", variantId, unique, priorAnswers] : ["review", unique];
+  if (!variantId && priorAnswers) queryKey.push(priorAnswers);
+  if (feedbackVersion != null) queryKey.push({ feedbackVersion });
+  return useQuery({ queryKey, enabled: unique.length > 0, staleTime: 60000,
     queryFn: async () => {
       // The course fits one request. Larger imported histories stay readable.
       const pages = [];
@@ -80,8 +83,10 @@ export function useReviewItems(ids, { variantId, priorAnswers } = {}) {
 }
 export function useUpdatedFeedback(task, result, open, variantId) {
   const needsUpdate = Boolean(task?.feedbackVersion && result && task.feedbackVersion !== result.feedbackVersion);
-  const priorAnswers = variantId && needsUpdate && open ? { [task.id]: result.given } : undefined;
-  const query = useReviewItems(needsUpdate && open ? [task.id] : [], { variantId, priorAnswers });
+  const priorAnswers = needsUpdate && open && result.given != null ? { [task.id]: result.given } : undefined;
+  const query = useReviewItems(needsUpdate && open ? [task.id] : [], {
+    variantId, priorAnswers, feedbackVersion: task?.feedbackVersion,
+  });
   const item = needsUpdate ? query.data?.items.find(row => row.id === task.id && row.feedbackVersion === task.feedbackVersion) : result;
   return { item, pending: needsUpdate && query.isFetching, retry: query.refetch };
 }

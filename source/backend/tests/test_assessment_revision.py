@@ -69,3 +69,29 @@ def test_lesson_and_trainer_only_accept_unversioned_requests_with_unchanged_inte
         assert (await check_lesson(legacy, CheckIn(id="q1", answer=2)))["correct"]
         assert (await check_task(CheckIn(id="t6", answer="135")))["correct"]
     asyncio.run(scenario())
+
+
+def test_updated_quiz_explanation_keeps_grading_and_draft_compatible(monkeypatch):
+    async def scenario():
+        slug = "ravnovesie-i-prostye-mehanizmy"
+        old = await get_lesson(slug)
+        question = old["quiz"][0]
+        ident = question["id"]
+        assert not {"answer", "explanation", "solution"}.intersection(question)
+        source = COURSE_QUIZ[ident][1]
+        submission = CheckIn(id=ident, answer=1, revision=old["_assessment"]["revision"])
+        first = await check_lesson(slug, submission)
+        assert first["feedbackVersion"] == question["feedbackVersion"]
+        for field, update in (("explanation", "Уточнение"), ("glossary", {"термин": "Определение"})):
+            monkeypatch.setitem(source, field, update)
+            latest = await get_lesson(slug)
+            assert latest["_assessment"] == old["_assessment"]
+            tag = latest["quiz"][0]["feedbackVersion"]
+            assert tag != first["feedbackVersion"]
+            checked = await check_lesson(slug, submission)
+            saved, = (await get_review(ReviewIn(ids=["quiz:" + ident])))["items"]
+            assert saved["feedbackVersion"] == checked["feedbackVersion"] == tag
+            assert saved[field] == checked[field] == update
+            assert first["correct"] == checked["correct"]
+            first = checked
+    asyncio.run(scenario())

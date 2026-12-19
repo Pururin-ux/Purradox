@@ -1,5 +1,6 @@
-import { validSave } from "./game";
+import { RECALL_DELAY_MS, saveLearningResult, trainerScheduledRecallAt, validSave } from "./game";
 import { learningDraftKey, validLearningDraft, initialLearningDraft } from "./learningDraft";
+import { GAME_KEY } from "./progressStorage";
 
 const lessonData = {
   blocks: [{ id: "hook" }, { id: "ex1" }],
@@ -30,6 +31,33 @@ describe("validSave", () => {
   test("ignores unknown future fields", () => {
     expect(validSave({ someFutureFlag: true, mistakes: [] })).toBe(true);
   });
+});
+
+test("early trainer checks retain the promised review date", async () => {
+  const id = "atomnoe-yadro-i-energiya-svyazi:t7";
+  const lessonBlock = "binding";
+  const checkedAt = Date.UTC(2026, 10, 26, 12);
+  const due = checkedAt + RECALL_DELAY_MS;
+  const load = () => JSON.parse(localStorage.getItem(GAME_KEY));
+  const submit = (at, correct) => saveLearningResult(id, {
+    checkedAt: at, attemptId: String(at), correct, given: correct ? "2224" : "2,224",
+  }, { practiceTopic: lessonBlock, recall: true });
+  localStorage.setItem(GAME_KEY, JSON.stringify({
+    solved: [id], mistakes: [id], learningChecks: { [id]: { checkedAt, attemptId: "old", lessonBlock, method: "assisted" } },
+  }));
+  try {
+    expect(trainerScheduledRecallAt(load(), id)).toBe(due);
+    expect(await submit(checkedAt + 3600000, false)).toBe("saved");
+    expect(trainerScheduledRecallAt(load(), id)).toBe(due);
+    expect(await submit(due - 1, true)).toBe("saved");
+    expect(trainerScheduledRecallAt(load(), id)).toBe(due);
+    expect(load().mistakes).toContain(id);
+    expect(await submit(due, true)).toBe("saved");
+    expect(load().mistakes).not.toContain(id);
+    expect(load().learningChecks[id].method).toBe("recall");
+  } finally {
+    localStorage.removeItem(GAME_KEY);
+  }
 });
 
 describe("learningDraftKey", () => {

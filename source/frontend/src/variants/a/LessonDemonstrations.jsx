@@ -1,14 +1,19 @@
 import { memo, useCallback, useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Play, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { circularOrbitComparison, uniformLift } from "@/lib/studyModels";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+import { useStudyValue } from "@/lib/useStudyValue";
+import { Observation } from "./Observation";
 import { LessonProp } from "./LessonArt";
 import { updateTrialReading, useLessonTrial } from "./useLessonTrial";
 
 const art = "/art/lesson-hooks/";
 const amount = (number, precision = 0) => number.toLocaleString("ru", { maximumFractionDigits: precision });
+
 const earthRadius = 6371;
 const orbitHeight = 1600;
 const orbitRadius = earthRadius + orbitHeight;
@@ -16,48 +21,66 @@ const earthMu = 398600;
 const orbitScale = 100 / orbitRadius;
 const earthSize = 2 * earthRadius * orbitScale;
 const orbitOrigin = { x: 118, y: 137 };
+const orbitStartY = orbitOrigin.y - orbitRadius * orbitScale;
+const orbitView = { x: 12, y: -14, width: 279, height: 257 };
+const orbitStartLabel = {
+  left: ((orbitOrigin.x - orbitView.x) / orbitView.width) * 100 + "%",
+  top: ((orbitStartY - 23 - orbitView.y) / orbitView.height) * 100 + "%",
+};
+
+const orbitTime = minutes => "После старта " + amount(minutes, 2) + " мин";
+const orbitText = amount(orbitHeight) + " км";
+
+function orbitReading(minutes) {
+  const flight = circularOrbitComparison(earthMu, orbitRadius, minutes * 60);
+  const tangentText = amount(flight.tangentRadius - earthRadius) + " км";
+  const comparison = orbitTime(minutes) + ". Высота на орбите " + orbitText + ", без тяготения " + tangentText + ".";
+  return { flight, tangentText, comparison };
+}
 
 export function OrbitComparison() {
-  const timeId = useId();
-  const [minutes, setMinutes] = useState(10);
-  const flight = circularOrbitComparison(earthMu, orbitRadius, minutes * 60);
-  const tangentHeight = flight.tangentRadius - earthRadius;
-  const satellite = [orbitOrigin.x + flight.orbitX * orbitScale, orbitOrigin.y - flight.orbitY * orbitScale];
-  const startY = orbitOrigin.y - orbitRadius * orbitScale;
-  const tangentX = orbitOrigin.x + flight.tangentX * orbitScale;
-  const orbitText = amount(orbitHeight) + " км";
-  const tangentText = amount(tangentHeight) + " км";
-  const timeText = minutes + " мин";
-
   return <div className="orbit-comparison" data-nodrag>
-    <svg viewBox="12 6 279 237" role="img" aria-label={"Через " + timeText + " высота на орбите " + orbitText +
-      ", без тяготения высота " + tangentText + "."}>
-      <image href={art + "zemlya-orbita-v1.webp"} x={orbitOrigin.x - earthSize / 2} y={orbitOrigin.y - earthSize / 2}
-        width={earthSize} height={earthSize} preserveAspectRatio="none" />
-      <circle cx={orbitOrigin.x} cy={orbitOrigin.y} r="100" fill="none" stroke="#7e7baa" strokeWidth="1.1" strokeDasharray="3 4" />
-      <path d={"M" + orbitOrigin.x + " " + startY + " H275"} stroke="#b8afce" strokeWidth="1.5" strokeDasharray="4 5" />
-      <circle cx={orbitOrigin.x} cy={startY} r="3.5" fill="#fff3e4" />
-      {minutes > 0 && <>
-        <path d={"M" + orbitOrigin.x + " " + startY + " A100 100 0 0 1 " + satellite.join(" ")}
-          fill="none" stroke="#ffd295" strokeWidth="2.5" strokeLinecap="round" />
-        <path d={"M" + tangentX + " " + startY + " L" + satellite.join(" ")} stroke="#a39fbf" strokeWidth="1.3" strokeDasharray="3 4" />
-        <circle cx={tangentX} cy={startY} r="5" stroke="#dedaf5" fill="#38334f" strokeWidth="2" />
-      </>}
-      <image href={art + "sputnik-orbita-v1.webp"} x={satellite[0] - 26} y={satellite[1] - 11}
-        width="52" height="19" transform={"rotate(" + flight.angle * 180 / Math.PI + " " + satellite.join(" ") + ")"} />
-      <circle cx={satellite[0]} cy={satellite[1]} r="2.2" fill="#ffe2b0" />
-    </svg>
-    <dl className="orbit-readings">
+    <Observation name="После старта" max={30} initial={0} duration={7000} stops={[0, 5, 10, 15, 20, 25, 30]}
+      reading={orbitTime} describe={minutes => orbitReading(minutes).comparison}>
+      {minutes => <FlightPaths minutes={minutes} />}
+    </Observation>
+  </div>;
+}
+
+function FlightPaths({ minutes }) {
+  const heightId = useId();
+  const { flight, tangentText, comparison } = orbitReading(minutes);
+  const satellite = [orbitOrigin.x + flight.orbitX * orbitScale, orbitOrigin.y - flight.orbitY * orbitScale];
+  const tangentX = orbitOrigin.x + flight.tangentX * orbitScale;
+
+  return <>
+    <div className="orbit-sky">
+      <div className="orbit-diagram">
+        <svg viewBox={`${orbitView.x} ${orbitView.y} ${orbitView.width} ${orbitView.height}`} role="img" aria-label={comparison}>
+          <image href={art + "zemlya-orbita-v1.webp"} x={orbitOrigin.x - earthSize / 2} y={orbitOrigin.y - earthSize / 2}
+            width={earthSize} height={earthSize} preserveAspectRatio="none" />
+          <circle cx={orbitOrigin.x} cy={orbitOrigin.y} r="100" fill="none" stroke="#7e7baa" strokeWidth="1.1" strokeDasharray="3 4" />
+          <path d={"M" + orbitOrigin.x + " " + orbitStartY + " H285"} stroke="#b8afce" strokeWidth="1.5" strokeDasharray="4 5" />
+          {minutes > 0 && <path d={"M" + orbitOrigin.x + " " + orbitStartY + " A100 100 0 0 1 " + satellite.join(" ")}
+            fill="none" stroke="#ffd295" strokeWidth="2.5" strokeLinecap="round" />}
+          <circle cx={orbitOrigin.x} cy={orbitStartY} r="3.5" fill="#fff3e4" />
+          <image href={art + "sputnik-orbita-v1.webp"} x="-21" y="-8.5"
+            width="42" height="15" transform={"translate(" + satellite.join(" ") + ") rotate(45)"} />
+          {minutes > 0 && <g fill="none">
+            <circle cx={tangentX} cy={orbitStartY} r="6" stroke="#302441" strokeWidth="4" />
+            <circle className="orbit-free" cx={tangentX} cy={orbitStartY} r="6" stroke="#fffaff" strokeWidth="2" />
+          </g>}
+          <circle cx={satellite[0]} cy={satellite[1]} r="2.5" fill="#ffcf83" stroke="#663849" />
+        </svg>
+        <span className="orbit-start" style={orbitStartLabel} aria-hidden="true">Старт</span>
+      </div>
+    </div>
+    <p className="orbit-height-label" id={heightId}>Высота над поверхностью</p>
+    <dl className="orbit-readings" aria-labelledby={heightId}>
       <div><dt><i />На орбите</dt><dd>{orbitText}</dd></div>
       <div><dt><i />Без тяготения</dt><dd>{tangentText}</dd></div>
     </dl>
-    <div className="orbit-clock">
-      <span id={timeId}>После старта</span><output>{timeText}</output>
-      <Slider className="lesson-reflection-slider" min={0} max={15} step={1} value={[minutes]}
-        onValueChange={([value]) => setMinutes(value)}
-        thumbProps={{ "aria-labelledby": timeId, "aria-valuetext": timeText + ", на орбите " + orbitText + ", без тяготения " + tangentText }} />
-    </div>
-  </div>;
+  </>;
 }
 
 const liftingTimes = [2, 4];
@@ -68,13 +91,27 @@ const liftStep = .5;
 const liftSliderTime = time => Math.floor(time / liftStep) * liftStep;
 const liftHeight = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 }).format;
 const liftNumber = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 }).format;
-const initialLoads = liftingTimes.map(duration => uniformLift(weight, topLift, duration, liftStartTime));
+// На ходу запятая остаётся на месте, после остановки лишние нули убираем.
+const liftHundredths = new Intl.NumberFormat("ru", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
+const liftTenths = new Intl.NumberFormat("ru", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
+function liftAt(duration, time) {
+  const load = uniformLift(weight, topLift, duration, time);
+  return { ...load, power: time > 0 && time < duration ? load.averagePower : 0 };
+}
+const initialLoads = liftingTimes.map(duration => liftAt(duration, liftStartTime));
+const liftMeasurements = [
+  { key: "height", label: "Высота", unit: "м", format: liftHeight },
+  { key: "work", label: "Работа", unit: "Дж", format: liftNumber },
+  { key: "averagePower", label: "В среднем за подъём", unit: "Вт", format: amount },
+  { key: "power", label: "Мощность сейчас", unit: "Вт", format: amount },
+];
 
 const LiftLane = memo(function LiftLane({ duration, railRef, finished }) {
   return <div className="lift-lane" data-finished={finished}>
     <h3>За {duration} с</h3>
     <div ref={railRef} className="lift-rail" aria-hidden="true">
-      <i className="lift-drum" />
+      <img className="lift-mount" src="/art/lesson-plates/lift-mount.webp" alt="" draggable="false" width="336" height="252" />
+      <img className="lift-drum" src="/art/lesson-plates/pulley-wheel.webp" alt="" draggable="false" width="320" height="320" />
       <span className="lift-rope" />
       <img className="lift-weight" src={art + "gruz-lebedki-v1.webp"} alt="" draggable="false" width="122" height="185" />
     </div>
@@ -85,21 +122,48 @@ export function PowerLifts() {
   const timeId = useId();
   const fastRail = useRef(null), slowRail = useRef(null);
   const readings = useRef(null), clock = useRef(null);
-  const drawFrame = useCallback(time => {
-    const [heightRow, workRow] = readings.current.rows;
+  const lastSample = useRef(liftStartTime);
+  const [resumeFrom, setResumeFrom] = useState(0);
+  const still = useReducedMotion();
+  const drawFrame = useCallback((time, running) => {
+    // Гири движутся непрерывно. Вся таблица считывается с одного такта часов.
+    const sample = Math.floor(time * 10 + 1e-8) / 10;
     const rails = [fastRail.current, slowRail.current];
     liftingTimes.forEach((duration, index) => {
-      const { height, work } = uniformLift(weight, topLift, duration, time);
-      rails[index].style.setProperty("--lift-height", height / topLift);
-      updateTrialReading(heightRow.cells[index + 1], liftHeight(height) + " м");
-      updateTrialReading(workRow.cells[index + 1], liftNumber(work) + " Дж");
+      rails[index].style.setProperty("--lift-height", Math.min(1, time / duration));
     });
-    updateTrialReading(clock.current, liftNumber(time) + " с");
+    if (running && sample === lastSample.current) return;
+    lastSample.current = sample;
+    const [heightRow, workRow, , powerRow] = readings.current.rows;
+    const heightText = running ? liftHundredths : liftHeight;
+    const valueText = running ? liftTenths : liftNumber;
+    liftingTimes.forEach((duration, index) => {
+      const { height, work, power } = liftAt(duration, sample);
+      updateTrialReading(heightRow.cells[index + 1].firstElementChild, heightText(height));
+      updateTrialReading(workRow.cells[index + 1].firstElementChild, valueText(work));
+      updateTrialReading(powerRow.cells[index + 1].firstElementChild, liftNumber(power));
+    });
+    updateTrialReading(clock.current, valueText(sample) + " с");
   }, []);
-  const { time, playing, complete, launch, seek } = useLessonTrial(liftingTimes[1], {
+  const { time, playing, complete, playFrom, seek } = useLessonTrial(liftingTimes[1], {
     drawFrame, readAt: liftSliderTime, initialTime: liftStartTime,
   });
-  const sliderTime = liftSliderTime(time);
+  const sliderTime = playing ? Math.max(resumeFrom, liftSliderTime(time)) : time;
+  const moveTo = value => {
+    seek(value);
+    setResumeFrom(value < liftingTimes[1] ? value : 0);
+  };
+  const toggle = () => {
+    if (playing) moveTo(lastSample.current);
+    else if (still) moveTo(complete ? 0 : time < liftingTimes[0] ? liftingTimes[0] : liftingTimes[1]);
+    else {
+      if (complete) setResumeFrom(0);
+      playFrom(complete ? 0 : resumeFrom);
+    }
+  };
+  const action = playing ? "Пауза" : still ? complete ? "В начало" : "Следующий момент"
+    : complete ? "Повторить" : resumeFrom ? "Продолжить" : "Пустить обе лебёдки";
+  const Icon = playing ? Pause : complete ? RotateCcw : Play;
 
   return <div className="power-lifts" data-nodrag>
     <div className="lift-range">
@@ -108,25 +172,29 @@ export function PowerLifts() {
       <LiftLane duration={liftingTimes[0]} railRef={fastRail} finished={time >= liftingTimes[0]} />
       <LiftLane duration={liftingTimes[1]} railRef={slowRail} finished={time >= liftingTimes[1]} />
     </div>
-    <table className="lift-reading" aria-label="Показания лебёдок">
+    <table className="lift-reading" role="table" aria-label="Показания лебёдок">
+      <colgroup><col className="lift-measure-col" /><col span={2} /></colgroup>
       <thead className="sr-only"><tr><th scope="col">Величина</th>
         {liftingTimes.map(duration => <th scope="col" key={duration}>Груз за {duration} с</th>)}
       </tr></thead>
-      <tbody ref={readings}>
-        <tr><th scope="row">Высота</th>{initialLoads.map((load, index) => <td key={liftingTimes[index]}>{liftHeight(load.height)} м</td>)}</tr>
-        <tr><th scope="row">Работа</th>{initialLoads.map((load, index) => <td key={liftingTimes[index]}>{liftNumber(load.work)} Дж</td>)}</tr>
-        <tr><th scope="row">Средняя мощность</th>{initialLoads.map((load, index) => <td key={liftingTimes[index]}>{amount(load.averagePower)} Вт</td>)}</tr>
+      <tbody ref={readings} role="rowgroup">
+        {liftMeasurements.map(({ key, label, unit, format }) => <tr role="row" key={key}>
+          <th scope="row" role="rowheader">{label}<span className="lift-heading-unit">, {unit}</span></th>
+          {initialLoads.map((load, index) => <td role="cell" key={liftingTimes[index]}>
+            <span>{format(load[key])}</span><span className="lift-value-unit"> {unit}</span>
+          </td>)}
+        </tr>)}
       </tbody>
     </table>
     <div className="lesson-reflection-control lift-clock">
-      <span id={timeId}>Время от старта</span><output ref={clock}>{liftNumber(liftStartTime)} с</output>
+      <span id={timeId}>Время от старта</span><output id={timeId + "-clock"} ref={clock} aria-live="off">{liftNumber(liftStartTime)} с</output>
       <Slider className="lesson-reflection-slider" min={0} max={liftingTimes[1]} step={liftStep}
-        value={[sliderTime]} onValueChange={([value]) => seek(value)}
-        thumbProps={{ "aria-labelledby": timeId, "aria-valuetext": liftNumber(sliderTime) + " с" }} />
+        value={[sliderTime]} onValueChange={([value]) => moveTo(value)}
+        thumbProps={{ "aria-labelledby": timeId, "aria-valuetext": (playing ? "Отметка " : "") + liftNumber(sliderTime) + " с",
+          "aria-describedby": playing ? timeId + "-clock" : undefined }} />
     </div>
-    <Button type="button" variant="secondary" className="lift-launch" aria-disabled={playing || undefined} onClick={launch}>
-      {complete ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
-      {playing ? "Грузы поднимаются" : "Пустить обе лебёдки"}
+    <Button type="button" variant="secondary" className="lift-launch" data-playing={playing} onClick={toggle}>
+      <Icon aria-hidden="true" />{action}
     </Button>
     <span className="sr-only" role="status">{complete ? "Оба груза подняты. Каждая лебёдка совершила 100 Дж работы." : ""}</span>
   </div>;
@@ -139,8 +207,8 @@ const vaporStates = {
   resettled: { molecules: 6, volume: .5, result: "В меньшем объёме снова насыщенный пар." },
 };
 const vaporPoints = [
-  [63,.22],[155,.46],[227,.21],[271,.63],[96,.63],[197,.67],
-  [109,.28],[251,.46],[72,.49],[231,.78],[141,.75],[188,.32],
+  [84,.22],[155,.45],[230,.22],[249,.61],[108,.72],[178,.66],
+  [109,.25],[219,.54],[82,.55],[227,.80],[148,.78],[181,.24],
 ];
 const evaporation = 6;
 
@@ -148,44 +216,53 @@ export function VaporBalance() {
   const [mode, setMode] = useState("sparse");
   const [settled, setSettled] = useState(false);
   const state = mode === "compressed" && settled ? "resettled" : mode;
-  const { molecules, volume, result } = vaporStates[state];
-  const condensation = evaporation * molecules / (12 * volume);
+  const { molecules, volume: target, result } = vaporStates[state];
+  const volume = useStudyValue(target, target === .5 ? 480 : 0);
+  const settling = useStudyValue(settled ? 1 : 0, settled ? 560 : 0);
+  const moving = volume !== target || (settled && settling < 1);
+  const condensation = evaporation * (settled ? 12 - (12 - molecules) * settling : molecules) / (12 * volume);
   const waterY = 141;
   const piston = waterY - 80 * volume;
   return <div className="vapor-exchange" data-nodrag>
-    <ToggleGroup type="single" className="vapor-options" value={mode} onValueChange={value => {
-      if (value) { setMode(value); setSettled(false); }
+    <RadioGroup className="vapor-options" value={mode} onValueChange={value => {
+      setMode(value);
+      setSettled(false);
     }}
       aria-label="Состояние пара">
-      <ToggleGroupItem value="sparse">Мало пара</ToggleGroupItem>
-      <ToggleGroupItem value="saturated" aria-label="Насыщенный пар">Насытили</ToggleGroupItem>
-      <ToggleGroupItem value="compressed" aria-label="Сжали пар вдвое">Сжали</ToggleGroupItem>
-    </ToggleGroup>
-    <svg viewBox="0 0 330 188" role="img" aria-label={"Закрытый сосуд с поршнем. Объём пара " +
+      <RadioGroupItem value="sparse">Мало пара</RadioGroupItem>
+      <RadioGroupItem value="saturated" aria-label="Насытили пар">Насытили</RadioGroupItem>
+      <RadioGroupItem value="compressed" aria-label="Сжали пар вдвое">Сжали</RadioGroupItem>
+    </RadioGroup>
+    <svg viewBox="0 -100 330 288" role="img" aria-label={"Закрытый сосуд с поршнем. Объём пара " +
       (volume === 1 ? "исходный." : "уменьшен вдвое.") + " Число точек в паре " + molecules + "."}
     >
-      <path d={`M64 ${waterY}H266V167Q266 173 260 173H70Q64 173 64 167Z`} fill="#89b5c9" />
+      <LessonProp name="water-light" x={64} y={waterY} width={202} height={32} fit="xMidYMid slice" />
       <path d={`M64 ${waterY}H266`} stroke="#3b7582" strokeWidth="2" />
-      <LessonProp name="vapor-cylinder" x={60} y={47} width={210} height={131} fit="none" />
-      <LessonProp name="brass-plunger" x={65} y={piston-61} width={200} height={61} fit="none" />
       {volume < 1 && <path d="M63 61H267" stroke="#a291b2" strokeWidth="2" strokeDasharray="4 5" />}
-      {vaporPoints.slice(0, molecules).map(([x, fraction]) =>
-        <circle key={x} cx={165 + (x-165)*.63} cy={piston + fraction * (waterY - piston)} r="3" fill="#976a8d" />)}
+      <LessonProp name="brass-piston" x={65} y={piston-156} width={200} height={156} />
+      <LessonProp name="vapor-cylinder" x={60} y={47} width={210} height={131} />
+      {vaporPoints.slice(0, moving && settled ? 12 : molecules).map(([x, fraction], i) => {
+        const drop = i >= molecules ? Math.min(1, Math.max(0, 2 * settling - (i - molecules) / 5)) : 0;
+        const y = piston + fraction * (waterY - piston);
+        return <circle key={x} cx={x} cy={y + drop * (waterY - y)} r="3" fill="#976a8d" opacity={1 - drop * drop} />;
+      })}
       <path d="M130 156V117m-7 8l7-8 7 8" fill="none" stroke="#7d4d22" strokeWidth={2.4 + evaporation / 6}
         strokeLinecap="round" strokeLinejoin="round" />
       <path d="M202 117V156m-7-8l7 8 7-8" fill="none" stroke="#285a6d" strokeWidth={2.4 + condensation / 6}
         strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    <div className="vapor-readings" role="status">
-      <dl>
-        <div><dt><ArrowUp aria-hidden="true" />Ушло в пар</dt><dd>{evaporation}</dd></div>
-        <div><dt><ArrowDown aria-hidden="true" />Вернулось в воду</dt><dd>{condensation}</dd></div>
-      </dl>
-      <p>{result}</p>
+    <div className="vapor-observation">
+      <div className="vapor-readings" role="status" aria-live={moving ? "off" : "polite"}>
+        <dl>
+          <div><dt><ArrowUp aria-hidden="true" />Ушло в пар</dt><dd>{evaporation}</dd></div>
+          <div><dt><ArrowDown aria-hidden="true" />Вернулось в воду</dt><dd>{amount(condensation)}</dd></div>
+        </dl>
+      </div>
+      {mode === "compressed" && <Button type="button" variant="secondary" className="vapor-settle" disabled={volume !== target} onClick={() => setSettled(value => !value)}>
+        {settled ? "Сразу после сжатия" : "Дождаться равновесия"}
+      </Button>}
+      <p className="vapor-result" aria-live="polite">{result}</p>
     </div>
-    {mode === "compressed" && <Button type="button" variant="secondary" className="vapor-settle" onClick={() => setSettled(value => !value)}>
-      {settled ? "Сразу после сжатия" : "Дождаться равновесия"}
-    </Button>}
   </div>;
 }
 
@@ -247,7 +324,8 @@ export function RefractionFronts() {
       <rect x="231" y="161" width="73" height="28" rx="8" fill="#edf8f7" />
       <text x="267" y="180" textAnchor="middle" fill="#285665" fontSize="17">Вода</text>
     </svg>
-    <ToggleGroup className="refraction-angles" aria-label="Угол падения из воздуха"
+    <p id={clipId + "-angle-label"} className="refraction-angle-label">Угол падения в воздухе</p>
+    <ToggleGroup className="refraction-angles" aria-labelledby={clipId + "-angle-label"}
       type="single" value={String(angle)} onValueChange={value => value && setAngle(Number(value))}>
       {airAngles.map(value => <ToggleGroupItem value={String(value)} key={value}>{value}°</ToggleGroupItem>)}
     </ToggleGroup>

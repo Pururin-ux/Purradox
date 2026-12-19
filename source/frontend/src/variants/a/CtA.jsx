@@ -6,6 +6,7 @@ import { BrandMark } from "./BrandMark";
 import { AnswerSign } from "./AnswerA";
 import { Rich } from "@/components/shared/Tex";
 import { VtGraph } from "@/components/shared/VtGraph";
+import { GasWorkPlot, isPressureVolumeGraph } from "./GasProcesses";
 import { Calculator, useCalculator } from "@/components/shared/Calculator";
 import { useCtExam, hasAnswer } from "@/components/shared/useCtExam";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,8 @@ import { useCtVariant, submitVariant, submitCt } from "@/lib/hooks";
 import { useSfx, haptic } from "@/lib/sound";
 import { clock, answerText, plural } from "@/lib/format";
 import { LINKS } from "@/lib/nav";
-import { dayKey, trackUnique, readCtResult, recordCt, useGame, useProfileGeneration } from "@/lib/game";
+import { dayKey, onFx, trackUnique, readCtResult, recordCt, useGame, useProfileGeneration } from "@/lib/game";
+import { useRewardHold } from "@/lib/celebrate";
 import { ctDraftKey, ctReportFor } from "@/lib/ctDraft";
 const Result = lazy(() => import("./CtReview").then(module => ({ default: module.CtResult })));
 const CompanionPortrait = lazy(() => import("./Companion").then(module => ({ default: module.CompanionPortrait })));
@@ -129,7 +131,8 @@ function Intro({ data, exam }) {
           <p>Если в условии не сказано иначе, <span className="ct-inline-formula">g = 10 м/с²</span>.</p>
         </CardContent>
         <CardFooter className="ct-intro-actions">
-          <Button type="button" className="study-next" onClick={() => { play("ok"); exam.start(); }} data-testid="ct-start-btn">
+          <Button type="button" className="study-next" onClick={() => { play("ok"); exam.start(); }}
+            data-testid="ct-start-btn">
             Начать тест<ArrowRight aria-hidden="true" data-icon="inline-end" />
           </Button>
           <Button asChild variant="ghost" className="ct-secondary"><Link to={LINKS.textbook}><BookOpen aria-hidden="true" data-icon="inline-start" />К учебнику</Link></Button>
@@ -175,7 +178,7 @@ function Sheet({ exam, filter, setFilter, onPick }) {
       <ToggleGroup type="single" className="ct-sheet-filters" aria-label="Какие задания показать" value={filter}
         onValueChange={value => { if (value) setFilter(value); }}>
         <ToggleGroupItem value="all" data-testid="ct-sheet-filter-all">Все</ToggleGroupItem>
-        <ToggleGroupItem value="blank" data-testid="ct-sheet-filter-blank">Пропуски <span>{blanks}</span></ToggleGroupItem>
+        <ToggleGroupItem value="blank" data-testid="ct-sheet-filter-blank">Без ответа <span>{blanks}</span></ToggleGroupItem>
         <ToggleGroupItem value="flagged" data-testid="ct-sheet-filter-flagged">Закладки <span>{marked.size}</span></ToggleGroupItem>
       </ToggleGroup>
     </CardHeader>
@@ -203,7 +206,7 @@ function Sheet({ exam, filter, setFilter, onPick }) {
     </CardContent>
     {next && <CardFooter className="ct-sheet-foot">
       <Button type="button" variant="secondary" className="ct-sheet-jump" onClick={() => pick(next.id)} data-testid="ct-sheet-jump">
-        {filter === "flagged" ? "К закладке" : "К пропуску"} <strong>{next.code}</strong><ArrowRight aria-hidden="true" data-icon="inline-end" />
+        {filter === "flagged" ? "К закладке" : "К заданию без ответа"} <strong>{next.code}</strong><ArrowRight aria-hidden="true" data-icon="inline-end" />
       </Button>
     </CardFooter>}
   </Card>;
@@ -227,8 +230,12 @@ function TaskView({ task, exam, section, onFinish, articleRef }) {
       <CardDescription id={"ct-answer-kind-" + id} className="ct-task-kind">{task.part === "A" ? task.kind === "multi" ? "Несколько ответов" : "Один ответ" : "Ответ в " + task.unit}</CardDescription>
     </CardHeader>
     <CardContent className="ct-task-content">
-      <p className="ct-question"><Rich text={task.text} /></p>
-      {task.graph && <div className="ct-question-graph"><VtGraph graph={task.graph} theme="study" compact /></div>}
+      <p className="ct-question"><Rich text={task.text} nativeInline /></p>
+      {task.graph && <div className="ct-question-graph">
+        {isPressureVolumeGraph(task.graph)
+          ? <GasWorkPlot points={task.graph.points} description={task.graph.alt} className="gas-law-chart" />
+          : <VtGraph graph={task.graph} theme="study" compact />}
+      </div>}
       <div className="ct-answer">
         {task.part === "A" ? <ToggleGroup type={task.kind === "multi" ? "multiple" : "single"} className="ct-choices" aria-label={"Ответ на " + task.code} value={task.kind === "multi" ? (value ?? []).map(String) : value == null ? "" : String(value)} disabled={locked}
           onValueChange={next => { play("tap"); haptic(8); exam.setAnswer(task.id, task.kind === "multi" ? next.map(Number) : next ? Number(next) : undefined); }}>
@@ -252,7 +259,9 @@ function TaskView({ task, exam, section, onFinish, articleRef }) {
       <Button type="button" variant="ghost" className="ct-secondary ct-flag" disabled={locked} onClick={() => { play("pop"); exam.toggleFlag(task.id); }} data-testid="ct-flag-btn" aria-pressed={flagged}>
         {flagged ? <BookmarkCheck aria-hidden="true" data-icon="inline-start" /> : <Bookmark aria-hidden="true" data-icon="inline-start" />}{flagged ? "В закладках" : "В закладки"}
       </Button>
-      <Button type="button" className="study-next ct-next" disabled={exam.sending} onClick={event => last ? onFinish?.(event.currentTarget) : exam.setCurrent(exam.current + 1)} data-testid="ct-next-btn" aria-haspopup={last ? "dialog" : undefined}>
+      <Button type="button" className="study-next ct-next" disabled={exam.sending}
+        onClick={event => last ? onFinish?.(event.currentTarget) : exam.setCurrent(exam.current + 1)}
+        data-testid="ct-next-btn" aria-haspopup={last ? "dialog" : undefined}>
         {last ? "Завершить" : "Дальше"}<ArrowRight aria-hidden="true" data-icon="inline-end" />
       </Button>
     </CardFooter>
@@ -306,18 +315,30 @@ function Exam({ data, exam }) {
   const [sheetFilter, setSheetFilter] = useState("all");
   const compactSheet = useMediaMatches("(max-width: 1100px)");
   const compactCalculator = useMediaMatches("(max-width: 760px), (max-height: 580px)");
-  const finishOrigin = useRef(null), article = useRef(null), pickedFromSheet = useRef(false);
+  const examHeader = useRef(null), finishOrigin = useRef(null), article = useRef(null), pickedFromSheet = useRef(false);
   const play = useSfx(), task = exam.tasks[exam.current];
   const section = data.sections.find(item => item.id === task.section)?.title;
+  const heading = data.variantId ? "Вариант " + data.variantId : (data.title ?? "Демо ЦТ");
   useEffect(() => {
+    const headerHeight = examHeader.current?.offsetHeight;
+    if (headerHeight) article.current?.style.setProperty("--ct-exam-top-height", headerHeight + "px");
     article.current?.focus({ preventScroll:true });
     article.current?.scrollIntoView?.({ block:"start" });
   }, [task.id]);
   const openFinish = origin => { finishOrigin.current = origin; setCalc(false); setSheet(false); setConfirm(true); };
   return <div className="ct-exam">
-    <header className="ct-exam-top">
+    <header ref={examHeader} className="ct-exam-top">
       <div className="ct-exam-top-inner">
-        <div className="ct-exam-identity"><Button asChild variant="ghost" className="ct-tool ct-leave" title="К вариантам ЦТ · таймер продолжит идти"><Link to={LINKS.ct} aria-label="К вариантам ЦТ"><ArrowLeft aria-hidden="true" /></Link></Button><BrandMark /><div><h1>{data.title ?? "Демо ЦТ"}</h1><p>Задание {exam.current + 1} из {exam.tasks.length}</p></div></div>
+        <div className="ct-exam-identity">
+          <Button asChild variant="ghost" className="ct-tool ct-leave" title="К вариантам ЦТ · таймер продолжит идти">
+            <Link to={LINKS.ct} aria-label="К вариантам ЦТ"><ArrowLeft aria-hidden="true" /></Link>
+          </Button>
+          <BrandMark />
+          <div>
+            <h1>{heading}</h1>
+            <p><span className="sr-only">Задание </span>{exam.current + 1} из {exam.tasks.length}</p>
+          </div>
+        </div>
         <ExamClock timer={exam.timer} />
         <div className="ct-exam-tools">
           <Dialog modal={compactCalculator} open={calc} onOpenChange={next => { if (next) setSheet(false); setCalc(next); }}>
@@ -363,7 +384,14 @@ function Exam({ data, exam }) {
 export default function CtA() {
   const { variantId } = useParams();
   const [params] = useSearchParams();
-  const { data, isError, isFetching, refetch } = useCtVariant(variantId);
+  const { data, isError, error, isFetching, refetch } = useCtVariant(variantId);
+  if (!data && variantId && error?.response?.status === 404) return <ShellA><div className="ct-layout ct-load-state">
+    <Alert className="ct-notice">
+      <AlertTitle role="heading" aria-level={1}>Вариант ЦТ не найден</AlertTitle>
+      <AlertDescription>Проверь адрес или выбери вариант из списка.</AlertDescription>
+      <Button asChild className="study-next ct-compact"><Link to={LINKS.ct}>К вариантам ЦТ</Link></Button>
+    </Alert>
+  </div></ShellA>;
   if (!data && isError) return <ShellA><div className="ct-layout ct-load-state">
     <Alert className="ct-notice" data-testid="ct-load-error" aria-busy={isFetching}>
       <AlertTitle role="heading" aria-level={1}>Задания не загрузились</AlertTitle>
@@ -395,18 +423,37 @@ function CtContent({ data }) {
   const g = useGame();
   const profileGeneration = useProfileGeneration();
   const id = data.variantId ?? "demo";
+  const [watchAttempt, setWatchAttempt] = useState(null);
+  const [earned, setEarned] = useState(null);
   const exam = useCtExam(data, {
     savedResult: g.examResults?.[id],
     readResult: () => readCtResult(id),
     submit: data.variantId ? submitVariant(data.variantId, data._assessment?.revision) : submitCt,
     onAnswer: (task, answeredAt) => dayKey(new Date(answeredAt)) !== dayKey()
       || trackUnique("ct_answer", "ct-" + id + ":" + task.id, profileGeneration),
-    onFinish: (result, previousResult) => recordCt({ correct: result.correct, id, full: Boolean(data.variantId), result, previousResult, profileGeneration })
+    onFinish: (result, previousResult) => {
+      let credit = null;
+      const stop = onFx(event => {
+        if (event.type === "artifact" && event.id === "watch") setWatchAttempt(result.attempt);
+        if (event.type === "reward" && event.source === "exam") credit = event;
+        if (event.type === "exam") setEarned({ attempt: result.attempt, joules: credit?.joules ?? 0, xp: credit?.xp ?? 0 });
+      });
+      try {
+        return recordCt({ correct: result.correct, id, full: Boolean(data.variantId), result, previousResult, profileGeneration });
+      } finally {
+        stop();
+      }
+    },
   });
+  // Во время попытки награды молчат; после сдачи они выходят одной карточкой.
+  useRewardHold(exam.stage === "exam");
   if (exam.stage === "exam") return <ShellA bare><Exam key={exam.runKey} data={data} exam={exam} /></ShellA>;
   return <ShellA>
     {exam.warning && <div className="ct-layout ct-save-banner"><Alert className="ct-notice"><AlertDescription>{exam.warning}</AlertDescription></Alert></div>}
     {exam.saveError && <div className="ct-layout ct-save-banner"><SaveNotice exam={exam} /></div>}
-    {exam.stage === "resume" ? <Resume exam={exam} /> : exam.stage === "result" ? <CtResult data={data} exam={exam} /> : <Intro data={data} exam={exam} />}
+    {exam.stage === "resume" ? <Resume exam={exam} /> : exam.stage === "result"
+      ? <CtResult data={data} exam={exam} newWatch={watchAttempt !== null && watchAttempt === exam.result.attempt}
+        earned={earned !== null && earned.attempt === exam.result.attempt ? earned : null} />
+      : <Intro data={data} exam={exam} />}
   </ShellA>;
 }

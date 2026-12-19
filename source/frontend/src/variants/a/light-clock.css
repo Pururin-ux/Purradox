@@ -1,0 +1,99 @@
+.lesson-figure:is([data-figure="light-clock"], [data-figure="particle-energy"]) {
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  background:#f3edf5;
+}
+.light-clock-speed {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 16px;
+  margin-bottom:6px;
+  font-size:14px;
+  font-weight:650;
+}
+.light-clock-speed .lesson-experiment-options,
+.light-clock .light-clock-phases { margin:0; flex-wrap:wrap; justify-content:flex-start; }
+.light-clock-measure-label { margin:0 0 4px; color:#5e4a6d; font-size:14px; }
+.light-clock-views {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  border-radius:var(--r-2);
+  overflow:hidden;
+  background:linear-gradient(115deg,#faf3ec,#f8f3fa 53%,#eef2f7);
+}
+.light-clock-view { min-width:0; padding:10px 6px 1px; border-inline-start:1px solid transparent; }
+@supports (grid-template-rows:subgrid) {
+  .light-clock-view { display:grid; grid-row:span 2; grid-template-rows:subgrid; }
+}
+.light-clock-view + .light-clock-view { border-inline-start:1px solid #d7cadf; }
+.light-clock-view dl { align-self:end; margin:0; text-align:center; }
+.light-clock-view dt {
+  color:#674d78;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.light-clock-view dd {
+  margin:2px 0 0;
+  font-size:22px;
+  font-weight:750;
+  line-height:1.25;
+  color:var(--resume-ink);
+  font-variant-numeric:tabular-nums;
+}
+.light-clock-view svg { display:block; width:100%; max-width:280px; height:auto; margin:auto; }
+.light-clock-ray { fill:none; stroke:#995d2d; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.light-clock-shift { fill:none; stroke:#597e81; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+.light-clock .light-clock-phases { margin-top:8px; }
+.light-clock .light-clock-play {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:8px 0;
+  min-height:44px;
+  min-width:154px;
+  border:1px solid #d5c7dc;
+  border-radius:var(--r-2);
+  background:#fffaf6;
+  color:var(--resume-wine);
+}
+.light-clock-note { margin:5px 0 0; min-height:4.5em; color:var(--resume-ink); font-size:14px; line-height:1.5; }
+.particle-energy { max-width:32rem; width:100%; color:var(--resume-ink); font-variant-numeric:tabular-nums; }
+.particle-energy-reading { margin-top:12px; }
+.particle-energy-reading p { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; margin:0 0 6px; }
+.particle-energy-reading strong { font-size:20px; }
+.particle-energy-bar {
+  display:flex;
+  height:20px;
+  border-radius:4px;
+  overflow:hidden;
+  background:#e2d9e7;
+  outline:1px solid #bba8c7;
+}
+.particle-energy-bar .particle-rest { background:#7c5996; }
+.particle-energy-bar .particle-kinetic { background:repeating-linear-gradient(135deg,#d9aa67 0 5px,#9c652f 5px 7px); }
+.particle-energy-scale { position:relative; display:flex; justify-content:space-between; padding-top:2px; color:#634e70; font-size:13px; }
+.particle-energy-scale span:nth-child(2) { position:absolute; left:50%; transform:translateX(-50%); }
+.particle-energy-reading dl { display:grid; gap:4px; margin:12px 0 0; }
+.particle-energy-reading dl > div { display:flex; align-items:baseline; justify-content:space-between; gap:8px; border-inline-start:5px solid #7c5996; padding-inline-start:8px; }
+.particle-energy-reading dl > div + div { border-color:#a87037; }
+.particle-energy-reading dd { margin:0; font-weight:650; }
+@media (max-width:360px) {
+  .light-clock .light-clock-phases button { padding-inline:6px; }
+}
+@media (max-width:540px) {
+  .light-clock-views { grid-template-columns:minmax(0,1fr); }
+  .light-clock-view { display:block; padding:6px; border:0; }
+  .light-clock-view + .light-clock-view { border-inline-start:0; border-top:1px solid #d7cadf; }
+  .light-clock-view dl { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; margin-inline:8px; }
+  .light-clock-view svg { max-width:236px; }
+}
+@media (forced-colors:active) {
+  .light-clock-views { border:1px solid CanvasText; }
+  .light-clock-view + .light-clock-view { border-color:CanvasText; }
+  .light-clock-ray,.light-clock-shift { stroke:CanvasText; }
+  .light-clock-contact circle:first-child { fill:Canvas; }
+  .light-clock-contact circle:last-child { fill:CanvasText; }
+}

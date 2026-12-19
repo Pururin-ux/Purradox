@@ -1,0 +1,34 @@
+.signed-velocity-figure { min-width:0; color:var(--resume-ink); font-variant-numeric:tabular-nums; }
+.signed-velocity-quantity,.signed-velocity-time-unit { margin:0; color:#69556d; font-size:14px; }
+.signed-velocity-time-unit { text-align:right; margin:2px 0 8px; }
+.signed-velocity-grid { display:grid; grid-template-columns:max-content minmax(0,1fr); column-gap:9px; margin:5px .65em 0 0; }
+.signed-velocity-grid svg { display:block; width:100%; height:clamp(132px,29vw,188px); overflow:visible; }
+.signed-velocity-levels,.signed-velocity-times { position:relative; font-size:14px; color:#69556d; }
+.signed-velocity-levels { min-width:2.1em; }
+.signed-velocity-levels span { position:absolute; inset-inline-end:0; transform:translateY(-50%); }
+.signed-velocity-times { grid-column:2; min-height:1.5em; margin-top:3px; }
+.signed-velocity-times span { position:absolute; transform:translateX(-50%); }
+.signed-velocity-grid svg :is(.signed-velocity-line,.signed-velocity-axis,.signed-velocity-guide) { fill:none; vector-effect:non-scaling-stroke; }
+.signed-velocity-positive { fill:#e7daf0; }
+.signed-velocity-negative { fill:#f7e2cb; }
+.signed-velocity-hatch { stroke:#b48458; stroke-width:.8px; fill:none; }
+.signed-velocity-guide { stroke:#b299ae; stroke-dasharray:3 4; }
+.signed-velocity-axis { stroke:#765d71; stroke-width:1.4px; }
+.signed-velocity-line { stroke:#663d78; stroke-width:2.7px; stroke-linecap:round; }
+.signed-velocity-legs,.signed-velocity-totals { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
+.signed-velocity-legs > div,.signed-velocity-totals > div { flex:1 0 max-content; max-width:100%; padding:7px 9px; font-size:15px; line-height:1.38; }
+.signed-velocity-legs > div { border-inline-start:3px solid #9471a5; background:#f3eaf7; }
+.signed-velocity-legs > [data-negative="true"] { border-inline-start:3px dashed #a57140; background:#faf0e2; }
+.signed-velocity-legs small { display:block; color:#69556d; font-size:14px; }
+.signed-velocity-legs dd,.signed-velocity-totals dd { margin:3px 0 0; font-size:17px; font-weight:560; }
+.signed-velocity-totals { margin-top:10px; border-block-start:1px solid #dcd0dc; }
+.signed-velocity-totals strong { white-space:nowrap; }
+.lesson-figure[data-figure="reversal-area"] { grid-template-columns:minmax(0,1fr); max-width:605px; }
+@media (forced-colors:active) {
+  .signed-velocity-grid svg { forced-color-adjust:none; }
+  .signed-velocity-line { stroke:CanvasText; }
+  .signed-velocity-axis,.signed-velocity-guide { stroke:CanvasText; }
+  .signed-velocity-positive { fill:CanvasText; opacity:.22; }
+  .signed-velocity-negative { fill:Canvas; }
+  .signed-velocity-hatch { stroke:CanvasText; stroke-width:1px; }
+}

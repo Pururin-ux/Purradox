@@ -56,7 +56,18 @@ def strip_audit(value):
 
 
 def public_question(item):
-    return strip_audit({key: value for key, value in item.items() if key not in HIDDEN})
+    # Keep the original answer key private. The public wording may use typeset values.
+    presentation = item.get("presentation", {})
+    return strip_audit({
+        key: presentation.get(key, value) if key in ("text", "options") else value
+        for key, value in item.items() if key not in HIDDEN and key != "presentation"
+    })
+
+
+def quiz_feedback_version(question):
+    fields = [question["explanation"], question.get("glossary", {})]
+    raw = json.dumps(fields, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:20]
 
 
 def no_hidden(value, path="$", example=False):
@@ -75,7 +86,8 @@ def same(actual, expected, label):
 
 
 def source_hashes():
-    files = [*BACKEND.glob("*.py"), *BACKEND.glob("*.json"), *(BACKEND / "curriculum").rglob("*.json")]
+    files = [*BACKEND.glob("*.py"), *BACKEND.glob("*.json"),
+             *(BACKEND / "curriculum").rglob("*.json"), *(BACKEND / "glossary").glob("*.json")]
     return {str(path.relative_to(ROOT)).replace("\\", "/"): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(files)}
 
@@ -202,7 +214,8 @@ def run_release(check, curriculum, exams):
             data = check.request("/lessons/" + quote(slug, safe=""))
             no_hidden(data)
             version = catalog_versions[slug]["lesson"]
-            expected = {**strip_audit(row["lesson"]), "quiz": [public_question(q) for q in row["quiz"]],
+            quiz = [{**public_question(q), "feedbackVersion": quiz_feedback_version(q)} for q in row["quiz"]]
+            expected = {**strip_audit(row["lesson"]), "quiz": quiz,
                         "_assessment": version}
             same(data, expected, "Lesson " + slug)
             observed_lessons[slug] = data
@@ -250,13 +263,16 @@ def run_release(check, curriculum, exams):
                 revision = observed_lessons[slug]["_assessment"]["revision"]
                 data = check.request("/lessons/" + quote(slug, safe="") + "/check",
                                      {"id": item["id"], "answer": item["answer"], "revision": revision})
-                same(data, {"correct": True, "answer": item["answer"], "explanation": item["explanation"]}, "Quiz grading " + item["id"])
+                expected = {"correct": True, "answer": item["answer"], "explanation": item["explanation"],
+                            "glossary": item.get("glossary") or {}, "feedbackVersion": quiz_feedback_version(item)}
+                same(data, expected, "Quiz grading " + item["id"])
             check.case("authored_quiz_grading", question["id"], grade_quiz)
         for task in row["tasks"]:
             def grade_task(slug=slug, item=task):
                 revision = observed_trainers[slug]["_assessment"]["revision"]
                 data = check.request("/trainer/check", {"id": item["id"], "answer": item["answer"], "revision": revision})
-                expected = {"correct": True, "answer": item["answer"], "solution": item["solution"]}
+                expected = {"correct": True, "answer": item["answer"], "solution": item["solution"],
+                            "glossary": item.get("glossary") or {}}
                 if "feedbackVersion" in item:
                     expected["feedbackVersion"] = item["feedbackVersion"]
                 same(data, expected, "Task grading " + item["id"])
@@ -295,8 +311,9 @@ def check_variants(check, curriculum, exams, trainer_revisions):
             roster_versions[variant["variantId"]] = version
             expected.append({**{key: value for key, value in exam.items() if key not in ("tasks", "sections")},
                              "_assessment": version})
-        same(data, {"variants": expected}, "Variant roster / source")
-    check.case("ct_forms", "practice forms and the independent variant", roster_check)
+        same(data, {"program": curriculum.COURSE_PROGRAM, "basis": curriculum.CT_FORMAT,
+                    "variants": expected}, "Variant roster / source")
+    check.case("ct_forms", "two practice forms and two independent variants", roster_check)
 
     for variant_id, exam in exams.EXAMS.items():
         def form_check(variant_id=variant_id, exam=exam):
@@ -317,7 +334,7 @@ def check_variants(check, curriculum, exams, trainer_revisions):
                 if exam.get("independent"):
                     expect("trainerTaskId" not in task, "An independent question cannot attach its answer to a trainer task")
                 else:
-                    source = curriculum.TASK_BY_ID[task["trainerTaskId"]]
+                    source = public_question(curriculum.TASK_BY_ID[task["trainerTaskId"]])
                     expect(task["lessonSlug"] == curriculum.TASK_LESSON[source["id"]], "CT lesson mapping " + task["id"])
                     expect(task["text"] == source["text"] and task["kind"] == source["kind"], "CT source content " + task["id"])
                     expect(task.get("unit") == source.get("unit"), "CT source unit " + task["id"])

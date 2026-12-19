@@ -30,14 +30,22 @@ OPTION_ALIASES = {
 # At 1545c503 the positions and keys of the existing items already matched
 # those in the revised questions. The two thermal lessons add a trainer task.
 # Only these exact receiving revisions may restore the prior draft and review.
-# Entries: (new grading revision, previous grading revision, old draft if it moved).
+# Entries hold the new grading revision and the accepted older review and draft revisions.
 REVIEWED_TRANSITIONS = {
-    "lesson:ravnouskorennoe-dvizhenie": ("15fbd371326ef1491e75", "8c91c2431aa1024cdb75", None),
-    "trainer:ravnovesie-i-prostye-mehanizmy": ("ae4e9d9f937afc6fa853", "fe463706b0774d5ab6c7", None),
-    "trainer:interferenciya-i-difrakciya": ("e6ee6f314aa8a7a917fd", "4868c2b6511f3cd68334", "3109d56fea8d0c9f46e6"),
-    "trainer:idealnyj-gaz-i-mkt": ("66f45aa15048c1645206", "06e6fb97fc612ed03313", "4280c9f5e6c31911adca"),
-    "trainer:vnutrennyaya-energiya-i-rabota-gaza": ("b0004af91b00863698d2", "4c536255742b334e6ef7", "7f37fad02dca741a652b"),
-    "ct:03": ("a1eeecdb24098b2c513b", "3f40f0c85e2f377b36aa", "3f40f0c85e2f377b36aa"),
+    "lesson:ravnouskorennoe-dvizhenie": ("15fbd371326ef1491e75", ("8c91c2431aa1024cdb75",), ()),
+    "trainer:ravnovesie-i-prostye-mehanizmy": ("ae4e9d9f937afc6fa853", ("fe463706b0774d5ab6c7",), ()),
+    "trainer:interferenciya-i-difrakciya": ("e6ee6f314aa8a7a917fd", ("4868c2b6511f3cd68334",), ("3109d56fea8d0c9f46e6",)),
+    "trainer:idealnyj-gaz-i-mkt": ("66f45aa15048c1645206", ("06e6fb97fc612ed03313",), ("4280c9f5e6c31911adca",)),
+    "trainer:vnutrennyaya-energiya-i-rabota-gaza": ("b0004af91b00863698d2", ("4c536255742b334e6ef7",), ("7f37fad02dca741a652b",)),
+    "ct:03": ("a1eeecdb24098b2c513b", ("3f40f0c85e2f377b36aa",), ("3f40f0c85e2f377b36aa",)),
+    # Wording and direction labels changed. The item identities, options and keys match.
+    "trainer:yadernye-reakcii": ("71daa3354c06a2b276c4", ("ad3082f2e8124d5e4f8e",), ()),
+    "ct:02": ("1c5beb79f8fab65b1fee", ("322a5b95bf7631e7e845",), ("322a5b95bf7631e7e845",)),
+    "ct:04": (
+        "6f31cc8d8ab944bd5e8f",
+        ("6213b6f5819421f84063", "42de46225c991f3e8d05"),
+        ("6213b6f5819421f84063", "42de46225c991f3e8d05"),
+    ),
 }
 
 
@@ -96,9 +104,9 @@ class Assessment:
             self.legacy["r" + revision(base, for_draft=True)] = {}
         transition = REVIEWED_TRANSITIONS.get(route)
         if transition and base_revision == transition[0]:
-            _, previous_review, previous_draft = transition
-            self.compatible_revisions.append(previous_review)
-            if previous_draft:
+            _, previous_reviews, previous_drafts = transition
+            self.compatible_revisions.extend(previous_reviews)
+            for previous_draft in previous_drafts:
                 self.legacy["r" + previous_draft] = {}
         self.unversioned_unsafe = set()
         self.freebuff_positions = {}

@@ -25,15 +25,33 @@ const lessonStamp = {
 export const lessonUrl = (slug, practice = false) => (practice ? "/trainer/" : "/lesson/") + slug;
 const searchKey = text => text.toLocaleLowerCase("ru").replaceAll("ё", "е").replace(/[^а-яa-z0-9]+/g, " ").trim();
 const searchPrepositions = new Set(["в", "во", "для", "из", "к", "ко", "на", "о", "об", "от", "по", "при", "с", "со", "у"]);
+const searchBase = word => word.replace(/(^[а-я]{4,})(?:ом|ем|ой|ей|[аеуюыи])$/, "$1");
 
-function matchesTopic(row, words) {
+function matchesTopic(row, words, sectionName) {
   if (!words.length) return true;
-  const searchable = searchKey([row.title, row.description, ...row.coverage].join(" "));
-  const terms = searchable.split(" ");
-  return words.every(word => {
-    if (searchable.includes(word)) return true;
-    const base = word.replace(/(^[а-я]{4,})(?:ом|ем|[аеуюыи])$/, "$1");
-    return base !== word && terms.includes(base);
+  const editorial = lessonEditorial[row.slug];
+  const searchable = searchKey([
+    row.title, row.description, ...row.coverage, sectionName, editorial?.title, editorial?.tryInLesson?.label,
+    ...(editorial?.searchAliases ?? []),
+  ].join(" "));
+  const bases = new Set(searchable.split(" ").map(searchBase));
+  return words.every(word => searchable.includes(word) || bases.has(searchBase(word)));
+}
+
+function revealSection(rail, button) {
+  if (rail.scrollWidth <= rail.clientWidth) return;
+  const { left, right } = button.getBoundingClientRect();
+  const edge = rail.getBoundingClientRect();
+  const focusMargin = 8;
+  if (left < edge.left + focusMargin || right > edge.right - focusMargin) {
+    rail.scrollLeft += (left + right - edge.left - edge.right) / 2;
+  }
+}
+
+function revealFocusedSection({ currentTarget: rail, target: button }) {
+  if (!button.matches(":focus-visible")) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement === button) revealSection(rail, button);
   });
 }
 
@@ -41,14 +59,29 @@ export default function CourseCatalog({ practice = false }) {
   const { data, error, refetch } = useCatalog();
   const g = useGame();
   const [params, setParams] = useSearchParams();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
+  const focusPractice = state?.focusPractice === true;
   const catalogState = { catalog: { pathname, search } };
   const query = params.get("q") ?? "";
   const term = searchKey(query);
   const section = params.get("section") ?? "all";
+  const searchInput = useRef(null);
   const sectionRail = useRef(null);
   const activeSection = useRef(null);
   const pending = params.get("pending") === "1";
+  const catalogReady = Boolean(data);
+  useEffect(() => {
+    if (!catalogReady || !hash.startsWith("#course-")) return;
+    const frame = requestAnimationFrame(() => {
+      const id = hash.slice(1);
+      const topic = document.getElementById(id);
+      const practiceLink = focusPractice ? document.getElementById(id + "-practice") : null;
+      const target = practiceLink ?? topic;
+      target?.scrollIntoView({ block: "center", behavior: "instant" });
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [catalogReady, hash, focusPractice]);
   useEffect(() => {
     const rail = sectionRail.current, tab = activeSection.current;
     if (!rail || !tab) return;
@@ -56,11 +89,7 @@ export default function CourseCatalog({ practice = false }) {
       rail.scrollLeft = 0;
       return;
     }
-    const reveal = () => {
-      if (rail.scrollWidth <= rail.clientWidth) return;
-      const { left, right } = tab.getBoundingClientRect(), edge = rail.getBoundingClientRect();
-      if (left < edge.left || right > edge.right) rail.scrollLeft += (left + right - edge.left - edge.right) / 2;
-    };
+    const reveal = () => revealSection(rail, tab);
     reveal();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(reveal) : null;
     observer?.observe(rail);
@@ -71,11 +100,16 @@ export default function CourseCatalog({ practice = false }) {
     const allWords = term ? term.split(" ") : [];
     const contentWords = allWords.filter(word => !searchPrepositions.has(word));
     const words = contentWords.length ? contentWords : allWords;
+    const sectionNames = new Map(data?.sections.map(item => [item.id, item.title + " " + item.short]));
     return data?.lessons.filter(row => (section === "all" || row.section === section)
-      && matchesTopic(row, words)
+      && matchesTopic(row, words, sectionNames.get(row.section))
       && (!pending || (practice ? row.taskIds.some(id => !g.solved.includes(id)) : !g.completedLessons.includes(row.slug)))) ?? [];
   }, [data, term, section, pending, practice, g.solved, g.completedLessons]);
   const update = (key, value) => setParams(previous => { const next = new URLSearchParams(previous); value ? next.set(key, value) : next.delete(key); return next; }, { replace: true });
+  const clearSearch = () => {
+    update("q", "");
+    searchInput.current?.focus({ preventScroll: true });
+  };
   const completed = data?.lessons.filter(row => g.completedLessons.includes(row.slug)).length ?? 0;
   const showContinue = data && !term && section === "all" && !pending;
   const [resumed] = useRecentDrafts(showContinue ? data.lessons : undefined, { kind: practice ? "trainer" : "lesson", limit: 1 });
@@ -98,9 +132,18 @@ export default function CourseCatalog({ practice = false }) {
         <span>{practice ? "решено" : "уроков пройдено"}</span>
       </div>
     </header>
-    {showContinue && (continueRow ? (
+    <div className="course-toolbar">
+      <div className="course-search"><Search aria-hidden="true" /><Input ref={searchInput} aria-label="Найти тему" type="search" placeholder="Тема, раздел или понятие" value={query} onChange={e => update("q", e.target.value)} />
+        {query && <Button variant="ghost" size="icon" aria-label="Очистить поиск" onClick={clearSearch}><X aria-hidden="true" /></Button>}
+      </div>
+      <Button variant="ghost" className="course-pending" aria-pressed={pending} onClick={() => update("pending", pending ? "" : "1")}><span className="course-filter-dot">{pending && <Check aria-hidden="true" />}</span>{practice ? "Осталось решить" : "Ещё не пройдено"}</Button>
+    </div>
+    {data && <nav ref={sectionRail} className="course-sections" aria-label="Разделы физики" onFocus={revealFocusedSection}>
+      <Button ref={section === "all" ? activeSection : null} variant="ghost" aria-pressed={section === "all"} onClick={() => update("section", "")}>Все темы</Button>
+      {data.sections.map(s => <Button ref={section === s.id ? activeSection : null} key={s.id} variant="ghost" data-tone={tone[s.id]} aria-pressed={section === s.id} onClick={() => update("section", s.id)}>{s.short}</Button>)}
+    </nav>}
+    {showContinue && (practice || !continueRow) && (continueRow ? (
       <Link to={lessonUrl(continueRow.slug, practice)} state={catalogState} className="course-continue" data-testid="course-continue">
-        {!practice && <img className="course-continue-peek" src="/art/lesson-hooks/kot-u-zakladki-v1.webp" width="240" height="377" alt="" />}
         <span className="course-continue-label">{resumed ? "Продолжить" : "Следующая тема"}</span>
         <span className="course-continue-title">{continueRow.title}</span>
         {practice && <span className="course-continue-meta">{continueRow.taskIds.filter(id => g.solved.includes(id)).length}/{continueRow.taskCount} решено</span>}
@@ -114,22 +157,12 @@ export default function CourseCatalog({ practice = false }) {
         <ArrowRight aria-hidden="true" />
       </Link>
     ))}
-    <div className="course-toolbar">
-      <div className="course-search"><Search aria-hidden="true" /><Input aria-label="Найти тему" type="search" placeholder="Название темы или понятие" value={query} onChange={e => update("q", e.target.value)} />
-        {query && <Button variant="ghost" size="icon" aria-label="Очистить поиск" onClick={() => update("q", "")}><X aria-hidden="true" /></Button>}
-      </div>
-      <Button variant="ghost" className="course-pending" aria-pressed={pending} onClick={() => update("pending", pending ? "" : "1")}><span className="course-filter-dot">{pending && <Check aria-hidden="true" />}</span>{practice ? "Осталось решить" : "Ещё не пройдено"}</Button>
-    </div>
-    {data && <nav ref={sectionRail} className="course-sections" aria-label="Разделы физики">
-      <Button ref={section === "all" ? activeSection : null} variant="ghost" aria-pressed={section === "all"} onClick={() => update("section", "")}>Все темы</Button>
-      {data.sections.map(s => <Button ref={section === s.id ? activeSection : null} key={s.id} variant="ghost" data-tone={tone[s.id]} aria-pressed={section === s.id} onClick={() => update("section", s.id)}>{s.short}</Button>)}
-    </nav>}
     {!data && !error && <LoadingA />}
     {error && <Alert className="course-error"><CircleAlert /><AlertTitle>Каталог не загрузился</AlertTitle><AlertDescription>Проверь соединение и попробуй ещё раз.</AlertDescription><Button variant="secondary" onClick={() => refetch()}>Повторить</Button></Alert>}
     {data && filtered.length === 0 && (term || !pending ? <Card className="course-empty course-search-empty"><CardContent>
-      <img src="/art/lesson-hooks/kot-lupa-v1.webp" width="440" height="440" alt="" />
-      <div><h2>Ничего не нашлось</h2><p>Попробуй одно слово, например «сила», «газ» или «линза».</p>
-        {section === "all" && !pending ? <Button variant="secondary" onClick={() => update("q", "")}>Очистить поиск</Button>
+      <img src="/art/lesson-hooks/kot-s-lupoy-v1.webp" width="440" height="440" alt="" />
+      <div><h2>Ничего не нашлось</h2><p>Попробуй название явления, например «трение» или «преломление».</p>
+        {section === "all" && !pending ? <Button variant="secondary" onClick={clearSearch}>Очистить поиск</Button>
           : <Button variant="secondary" onClick={() => setParams({ q: query }, { replace: true })}>Искать среди всех тем</Button>}
       </div>
     </CardContent></Card> : <Card className="course-empty"><CardContent><h2>{practice ? "Все задачи здесь решены" : "Все уроки здесь пройдены"}</h2><Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Показать все темы</Button></CardContent></Card>)}
@@ -150,18 +183,22 @@ export default function CourseCatalog({ practice = false }) {
           </header>
           <div className="course-lesson-list">
             {rows.map(row => {
+              const anchor = "course-" + row.slug;
+              const topicState = { catalog: { pathname, search, hash: "#" + anchor } };
               const value = progress(row), finished = practice ? value === row.taskCount : value === 1;
               const editorial = !practice && lessonEditorial[row.slug];
               const art = editorial?.art;
               const activity = editorial?.tryInLesson;
               const ActivityIcon = lessonStamp[activity?.kind];
               const lead = featuredArt && featured.slug === row.slug;
-              return <Card key={row.slug} className="course-lesson" data-done={finished || undefined} data-featured={lead || undefined}>
+              const showPractice = !practice && hash === "#" + anchor;
+              return <Card key={row.slug} className="course-lesson" data-done={finished || undefined} data-featured={lead || undefined} data-next={!practice && continueRow?.slug === row.slug ? "true" : undefined}>
                 <CardContent>
-                  <Link to={lessonUrl(row.slug, practice)} state={catalogState} className="course-lesson-main">
+                  <Link id={anchor} to={lessonUrl(row.slug, practice)} state={topicState} className="course-lesson-main">
                     {art && <LessonArtwork art={art} className="course-lesson-art" sizes={lead ? "(max-width: 640px) calc(100vw - 76px), 400px" : "82px"} thumbnail={!lead} loading="lazy" decorative />}
                     <span className="course-lesson-mark">{finished ? <Check aria-label="Пройдено" /> : practice ? <Target aria-hidden="true" /> : <span>{String(row.order).padStart(2,"0")}</span>}</span>
                     <div className="course-lesson-copy">
+                    {!practice && continueRow?.slug === row.slug && <span className="course-lesson-next">{resumed ? "Продолжить" : "Следующая тема"}</span>}
                       <h3>{row.title}</h3>
                       <p className={lead && editorial.title ? "course-lesson-hook" : undefined}>{lead && editorial.title ? editorial.title : row.description}</p>
                       {ActivityIcon && <span className="course-lesson-activity" data-activity={activity.kind}>
@@ -171,7 +208,9 @@ export default function CourseCatalog({ practice = false }) {
                     </div>
                     <ArrowRight className="course-lesson-arrow" aria-hidden="true" />
                   </Link>
-                  {practice && <Link className="course-theory-link" to={lessonUrl(row.slug)} state={catalogState}><BookOpen aria-hidden="true" />К теории</Link>}
+                  {practice && <Link className="course-theory-link" to={lessonUrl(row.slug)} state={topicState}><BookOpen aria-hidden="true" />К теории</Link>}
+                  {showPractice && <Link id={anchor + "-practice"} className="course-practice-link" to={lessonUrl(row.slug, true)} state={topicState}
+                    aria-label={`К задачам по теме «${row.title}»`}>К задачам</Link>}
                 </CardContent>
               </Card>;
             })}
@@ -179,6 +218,8 @@ export default function CourseCatalog({ practice = false }) {
         </section>;
       })}
     </div>
-    {data && <footer className="course-source">Материалы по спецификации ЦТ {data.basis.year}. <a href={data.basis.source} target="_blank" rel="noreferrer">Что входит в программу<ArrowRight aria-hidden="true" /></a></footer>}
+    {data?.program && <footer className="course-source"><a href={data.program.source} target="_blank" rel="noreferrer">
+      Программа вступительных испытаний по физике, {data.program.year}<ArrowRight aria-hidden="true" />
+    </a></footer>}
   </div></ShellA>;
 }

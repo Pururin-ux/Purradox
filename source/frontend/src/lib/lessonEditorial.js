@@ -9,130 +9,153 @@ const illustration = (name, alt) => ({
   alt,
 });
 
+const compassBeforeTurn = illustration("kompas-u-magnita", "Двухцветный прямоугольный магнит лежит слева от латунного компаса. Красный конец стрелки направлен вправо.");
+const photonReceivers = illustration("dva-puchka-odnogo-cveta", "Два красных луча оставляют пятна на экране. Нижнее пятно ярче.");
+
 export const lessonEditorial = {
   "izmereniya-i-vektory": {
-    title: "Лужа под чашкой",
-    lead: "Под чашкой лужа. Станет ли её легче сдвинуть? Поставим два опыта: с сухим и мокрым столом.",
+    title: "Что можно узнать с помощью измерений",
     composition: "spread",
     art: illustration("chashka-i-luzha", "Кот тянется к чашке на мокром столе. Девушка следит за его лапой."),
+    cardFigures: {
+      measure: { kind: "cup-scale", afterParagraph: 3 },
+      error: { kind: "rounding-scale", afterParagraph: 0 },
+      graphs: { kind: "water-readings", afterParagraph: 1 },
+      arrow: { kind: "cat-displacement", stage: "first", afterParagraph: 1 },
+      vectors: { kind: "cat-displacement", afterParagraph: 0 },
+    },
   },
   "ravnomernoe-dvizhenie": {
-    title: "Кот сидит. Фонарь едет?",
-    lead: "Мефистофель сидит на скамейке в вагоне. За окном проплывает фонарь. Опиши эту сцену с двух точек отсчёта.",
+    title: "Относительно чего движется тело?",
     composition: "window",
     art: illustration("fonar-za-oknom", "Кот сидит у окна вагона и смотрит на фонарь на платформе."),
     tryInLesson: { kind: "frame", label: "Вагон и фонарь" },
     cardFigures: { reference: { kind: "train-frames", afterParagraph: 0 } },
   },
   "srednyaya-i-otnositelnaya-skorost": {
-    title: "Догонит на набережной?",
-    lead: "Два велосипедиста едут в одну сторону. Измерь, как быстро меняется расстояние между ними, и получишь скорость сближения.",
+    title: "Какую скорость показывает спидометр?",
     composition: "window",
     crop: "high",
     art: illustration("dva-velosipedista", "Два велосипедиста едут вдоль мокрой набережной в одном направлении."),
     tryInLesson: { kind: "cycles", label: "Два велосипедиста" },
-    cardFigures: { relative: { kind: "bicycle-gap", afterParagraph: 0 } },
   },
   "ravnouskorennoe-dvizhenie": {
-    title: "От двери до конца платформы",
-    lead: "Электричка трогается с места. Отмечаем положение передней двери через каждые две секунды. Сравни промежутки между метками.",
-    modelLead: "Нажми «Пуск» или передвинь ползунок времени.",
-    modelReading: "Закрашенная площадь под графиком скорости показывает пройденный путь. В режиме «Положение» отметки появляются каждую секунду.",
+    title: "Как трогается электричка",
     composition: "window",
     crop: "departure",
     art: illustration("platforma-razgon", "Электричка у мокрой платформы. В вагонах горит свет, на перрон падает отблеск фары."),
     figure: { kind: "platform-departure" },
   },
   "svobodnoe-padenie": {
-    title: "Пока бусина в воздухе",
-    lead: "Бусина скатилась со стола и ещё не долетела до пола. Что она успеет сделать за это время по горизонтали и по вертикали?",
+    title: "Почему брошенное тело летит по дуге",
     composition: "plate",
     art: illustration("busina-padaet", "Оранжевая бусина уже оторвалась от края стола. Кот смотрит ей вслед."),
     tryInLesson: { kind: "fall", label: "Два шарика в полёте" },
-    cardFigures: {
-      projectile: { kind: "projectile", beforeText: true },
-    },
     cardArt: {
       model: { ...illustration("molotok-i-pero", "Каменный грунт Луны. Молоток и соколиное перо ещё в воздухе, над своими тенями."), afterParagraph: 2 },
     },
   },
   "dvizhenie-po-okruzhnosti": {
-    title: "Одна метка на пластинке",
-    lead: "Пластинка вращается, и метка снова оказывается напротив тонарма. Что за это время стало с направлением её скорости?",
+    title: "Как меняется скорость в повороте",
     composition: "plate",
     art: illustration("metka-na-plastinke", "На вращающейся пластинке видна одна розовая метка возле края."),
+    cardFigures: {
+      direction: { kind: "tangent-release", afterParagraph: 0 },
+      acceleration: { kind: "velocity-turn", afterParagraph: 1 },
+    },
   },
   "zakony-nyutona-i-plotnost": {
-    title: "Два куба с одного стола",
-    lead: "Деревянный и стальной кубы занимают одинаковый объём. Представь, каково взять каждый в руку. Дальше сравним, как они откликаются на одну и ту же силу.",
+    title: "Откуда берётся ускорение",
     composition: "plate",
     art: illustration("derevo-i-stal", "На столе лежат два одинаковых по размеру куба: светлый деревянный и тёмный стальной."),
+    cardFigures: {
+      push: { kind: "push-and-coast", afterParagraph: 4 },
+      mass: { kind: "cube-inertia", afterParagraph: 1 },
+      hollow: { kind: "steel-sections", afterParagraph: 0 },
+      frame: { kind: "braking-train", afterParagraph: 0 },
+      cart: { kind: "cart-run", afterParagraph: 0 },
+      coupled: { kind: "coupled-blocks", afterParagraph: 1 },
+      third: { kind: "book-forces", afterParagraph: 2, keepBlockFigure: true },
+    },
     cardArt: {
       inertia: { ...illustration("penal-v-vagone", "В вагоне кот смотрит на пенал, лежащий у левого края стола."), afterParagraph: 0 },
     },
   },
   "tyagotenie-ves-i-nevesomost": {
-    title: "Спутник всё время падает",
-    lead: "Земля притягивает спутник. Пока он падает, он успевает сместиться вдоль орбиты. Разберём, почему весы на борту покажут ноль.",
+    title: "Почему на орбите весы покажут ноль?",
     composition: "window",
     art: illustration("sputnik-nad-zemlej", "Спутник с двумя солнечными панелями летит над освещённым краем Земли."),
     tryInLesson: { kind: "orbit", label: "Орбита и касательная" },
+    cardArt: {
+      gravity: {
+        src: "/art/mechanics/study/torsion-balance-v1.webp",
+        compact: "/art/mechanics/study/torsion-balance-v1-768.webp",
+        width: 1536, height: 1024, afterParagraph: 0,
+        alt: "Модель крутильных весов. На концах подвешенного коромысла два маленьких шара. Тяжёлые шары стоят по разные стороны коромысла. Деления у концов позволяют заметить поворот.",
+      },
+    },
     cardFigures: {
       weight: {
         kind: "elevator-scale", afterParagraph: 1,
         art: illustration("vesy-v-lifte", "Ученик в бордовых кедах стоит на кремовых весах в кабине лифта."),
-        caption: "Масса 50 кг, $g=10\\,\\text{м/с}^2$. Ускорение вниз уменьшает показание, вверх увеличивает.",
+        caption: "Стрелка показывает направление ускорения. Сдвинь ползунок влево до конца, чтобы увидеть показание при свободном падении. Здесь масса 50 кг, ускорение свободного падения 10 м/с².",
       },
       satellite: {
         kind: "orbit-comparison", afterParagraph: 0,
-        caption: "У спутника и светлой метки один старт и одинаковая начальная скорость. Метка продолжает лететь по прямой. Передвинь время и сравни высоты над Землёй.",
+        caption: "У обеих меток одна начальная скорость. Золотая точка движется вместе со спутником. Белое кольцо показывает, где он оказался бы без притяжения.",
       },
     },
   },
   "uprugost-i-trenie": {
-    title: "Брусок пока стоит",
-    lead: "Нить уже натянута, а брусок на наждаке ещё не сдвинулся. Увеличь тягу в уме и проследи, что происходит с силой трения до первого движения.",
+    title: "От полки с книгами до бруска на столе",
     composition: "spread",
     art: illustration("brusok-na-nazhdake", "Деревянный брусок стоит на наждачной бумаге; закреплённая на нём нить натянута вправо."),
   },
   "impuls-i-stolknoveniya": {
-    title: "Две тележки, один толчок",
-    lead: "Коралловая тележка подъехала к фиолетовой. Выбери обе тележки как одну систему и посмотри, что сохранится при ударе.",
+    title: "Можно ли рассчитать результат удара?",
     composition: "window",
     art: illustration("dve-telezhki", "Две тележки на рельсе сблизились резиновыми буферами."),
     tryInLesson: { kind: "track", label: "Два удара тележек" },
-    cardFigures: {
-      collision: { kind: "collisions", beforeText: true },
+    cardArt: {
+      reactive: {
+        src: "/art/lesson-plates/orbital-release.webp", width: 1376, height: 688, afterParagraph: 0,
+        alt: "Аппарат над планетой выбрасывает струю газа влево и получает импульс вправо.",
+      },
     },
   },
   "rabota-moshchnost-i-energiya": {
-    title: "Вверх на заводной пружине",
-    lead: "Тележка поднимается по доске, пока раскручивается пружина. Проследи, где была запасена энергия и куда она переходит при подъёме.",
+    title: "Откуда у заводной игрушки энергия",
+    searchAliases: ["Сравнить лебёдки"],
     composition: "plate",
     art: illustration("zavodnaya-telezhka", "Заводная тележка с латунным ключом стоит на наклонной доске носом к подъёму."),
-    tryInLesson: { kind: "lift", label: "Сравнить лебёдки" },
+    tryInLesson: { kind: "lift", label: "Две лебёдки" },
+    cardArt: {
+      potential: {
+        ...illustration("zavodnaya-pruzhina", "Увеличенная модель заводной пружины. Стальная лента закручена в спираль вокруг оси. Рядом ключ, за ним та же тележка."),
+        afterParagraph: 0,
+      },
+    },
     cardFigures: {
       power: {
         kind: "power-lifts", afterParagraph: 0,
-        caption: "Каждая лебёдка поднимает груз весом 50 Н на 2 м. Посмотри на показания через 2 с, а потом дождись второго груза.",
+        caption: "Сравни показания через 2 и 4 с. Высоту считываем по низу гири. Среднюю мощность считаем только за время её подъёма.",
       },
     },
   },
   "ravnovesie-i-prostye-mehanizmy": {
-    title: "Кот сел ближе к опоре",
-    lead: "Горшок стоит далеко от опоры, кот сидит рядом с ней. Чтобы понять, куда наклонится доска, сравни силы и их плечи.",
+    title: "Как горшок уравновесил кота",
     composition: "plate",
     art: illustration("kot-na-rychage", "На коротком плече рычага сидит кот, на длинном стоит горшок."),
     cardFigures: {
       "incline-efficiency": {
         kind: "incline-choice", afterParagraph: 0,
-        caption: "Груз весит 100 Н. Подъём без трения, скорость постоянна. Поменяй скат и сравни произведения силы на путь.",
+        caption: "Тяга направлена вдоль доски. Трения нет, скорость постоянна. Сравни работу тяги на двух скатах.",
       },
     },
   },
   "davlenie-i-arhimed": {
-    title: "Где остановится поплавок",
-    lead: "Поплавок замер у поверхности. Посмотри на его подводную часть: её объём поможет найти силу, которая держит его на воде.",
+    title: "На что опирается поплавок",
+    searchAliases: ["поплавка"],
     composition: "spread",
     art: illustration("poplavok", "Оранжевый поплавок частично погружён в воду. Кот смотрит на него через стенку сосуда."),
     tryInLesson: { kind: "depth", label: "Два датчика" },
@@ -145,14 +168,10 @@ export const lessonEditorial = {
     },
   },
   "mehanicheskie-kolebaniya": {
-    title: "Когда шарик вернётся?",
-    lead: "Мефистофель следит за грузиком на нитке. Отметь одно крайнее положение и представь, через сколько шарик окажется там снова.",
+    title: "Что считать одним колебанием",
     composition: "plate",
     art: illustration("latunnyj-mayatnik", "Латунный грузик отклонён вправо на нити. Кот выглядывает из-за стола и следит за ним."),
     tryInLesson: { kind: "spring", label: "Грузик и график" },
-    cardFigures: {
-      harmonic: { kind: "cycle", beforeText: true },
-    },
     cardArt: {
       driving: {
         ...illustration("kachayu-kacheli", "Девушка подталкивает пустые качели. Кот сидит в стороне и следит за доской."),
@@ -161,36 +180,21 @@ export const lessonEditorial = {
     },
   },
   "mehanicheskie-volny": {
-    title: "Что унесёт волна?",
-    lead: "К верёвке привязали ленту. По верёвке бежит горб. Проследи за лентой: куда она сместится, когда горб дойдёт до неё?",
+    title: "Как движение передаётся на расстояние",
     composition: "plate",
-    art: illustration("lenta-na-verevke", "Оранжевая лента привязана к верёвке. Сейчас она находится на гребне бегущего импульса."),
+    art: illustration("lenta-v-sadu", "Оранжевая лента привязана к верёвке. Сейчас она находится на гребне бегущего импульса."),
   },
   "idealnyj-gaz-i-mkt": {
-    title: "Что бьётся о стекло",
-    lead: "Колба кажется пустой. Представь, что можешь увидеть несколько молекул воздуха. Куда полетит каждая после удара о стенку?",
+    title: "От отдельных молекул к свойствам газа",
     composition: "plate",
     art: illustration("gaz-pod-kolpakom", "На условном рисунке частицы воздуха под стеклянным колпаком показаны светлыми точками."),
     tryInLesson: { kind: "molecules", label: "Удары о стенку" },
-    cardFigures: {
-      pressure: [
-        { kind: "wall-collision", caption: "На рисунке один удар. В газе молекулы летят к стенке под разными углами." },
-        { kind: "wall-pressure-trial", afterParagraph: 1 },
-      ],
-    },
   },
   "temperatura-i-rasshirenie": {
-    title: "Зачем рельсам зазор",
-    lead: "На стыке двух рельсов оставили щель. В жару сталь удлинится, и щель станет уже. Посчитаем, насколько меняется длина стали.",
+    title: "Что измеряет термометр",
     composition: "window",
     art: illustration("zazor-v-relse", "На солнце виден зазор в стыке двух стальных рельсов."),
     tryInLesson: { kind: "expansion", label: "Отверстие при нагреве" },
-    cardFigures: {
-      expansion: [
-        { kind: "rail-joint", caption: "Зазор был 12 мм. Каждый конец сдвинулся на 4,8 мм к стыку. Осталось 2,4 мм." },
-        { kind: "expansion-plate", afterParagraph: 1 },
-      ],
-    },
     cardArt: {
       equilibrium: {
         ...illustration("termometr-v-stakane", "Девушка и кот смотрят на красный столбик термометра, закреплённого в стакане с водой."),
@@ -199,42 +203,49 @@ export const lessonEditorial = {
     },
   },
   "gazovye-zakony": {
-    title: "Вдвое меньше места",
-    lead: "Поршень медленно сдвинули так, что газ занял половину прежнего объёма. Если температура осталась той же, каким стало давление?",
+    title: "Какие данные нужны, чтобы описать газ",
     composition: "instrument",
     art: illustration("latunnyj-porshen", "В стеклянном цилиндре газ занимает пространство между глухим торцом слева и латунным поршнем."),
     figure: { kind: "gas-piston" },
   },
   "vnutrennyaya-energiya-i-rabota-gaza": {
-    title: "Через стенку колбы",
-    lead: "Нагреватель передаёт энергию через стекло. У газа есть ещё один способ получить энергию: его можно сжать. Сравним, как это отражается на температуре.",
+    title: "Как газ получает и отдаёт энергию",
     composition: "spread",
     art: illustration("nagrevanie-kolby", "Круглая стеклянная колба на маленьком нагревателе. Над горлышком видны светлые капли тумана."),
+    cardFigures: {
+      transfer: { kind: "heat-or-compression", afterParagraph: 0 },
+    },
+    cardArt: {
+      internal: { ...illustration("kolba-na-polke", "Девушка переставляет закрытую колбу с газом на верхнюю полку."), afterParagraph: 0 },
+      "heat-transfer": { ...illustration("lozhka-v-chae", "Ложка погружена в горячий чай. Верхняя часть металлической ручки остаётся над чашкой."), afterParagraph: 0 },
+    },
   },
   "pervyj-zakon-i-teplovye-dvigateli": {
-    title: "Маховик сделал оборот",
-    lead: "Газ толкает поршень, шатун крутит маховик. Отметь момент, когда газ вернулся к прежним давлению и объёму. За полный цикл можно посчитать, сколько работы дала полученная теплота.",
+    title: "Куда уходит энергия при нагревании газа",
+    searchAliases: ["Маховик сделал оборот"],
     composition: "plate",
     art: illustration("mahovik-teplovogo-dvigatelya", "Крупный план небольшого теплового двигателя. Шатун соединяет поршень со спицевым маховиком."),
-    cardFigures: { special: { kind: "process-boundary", afterParagraph: 2 } },
+    cardFigures: {
+      signs: { kind: "gas-energy-budget", mode: "compression", heat: -15, work: -40, afterParagraph: 2 },
+      special: { kind: "gas-energy-budget", mode: "fixed", heat: 100, work: 0, afterParagraph: 1 },
+      adiabatic: { kind: "process-boundary", afterParagraph: 2 },
+      isothermal: { kind: "gas-energy-budget", mode: "bath", heat: 40, work: 40, afterParagraph: 1 },
+      isobaric: { kind: "isobaric-energy", pressure: 100, change: 0.4, heat: 100, afterParagraph: 3 },
+      carnot: { kind: "kelvin-scale", hot: 600, cold: 300, afterParagraph: 2 },
+    },
   },
   "teplovoj-balans-i-fazovye-perehody": {
-    title: "Пока в блюдце есть лёд",
-    lead: "В блюдце уже есть вода, а лёд ещё тает. Что в это время показал бы термометр? Дальше посмотрим на график нагревания.",
+    title: "Почему при нагревании температура иногда не растёт",
     composition: "plate",
-    art: illustration("lyod-v-blyudce", "Кусок льда тает в блюдце, вокруг него собралась вода. На краю кадра видна кошачья лапа."),
+    art: illustration("lyod-u-okna", "Кусок льда тает в блюдце, вокруг него собралась вода. На краю кадра видна кошачья лапа."),
     tryInLesson: { kind: "melting", label: "Сколько льда растаяло" },
     cardFigures: {
-      phase: {
-        kind: "melting",
-        afterParagraph: 0,
-        caption: "При обычном атмосферном давлении первые 4,2 кДж доводят лёд до 0 °C. Доведи точку до середины плато. Что показывает термометр и сколько льда осталось?",
-      },
+      warming: { kind: "heat-capacity", afterParagraph: 0 },
+      balance: { kind: "ice-balance", afterParagraph: 0 },
     },
   },
   "par-i-vlazhnost": {
-    title: "Капли с этой стороны",
-    lead: "Стекло холоднее воздуха в комнате. У самой поверхности воздух остывает, и на окне появляются капли. От чего зависит температура, при которой это начнётся?",
+    title: "Откуда берётся вода на стекле",
     composition: "window",
     art: illustration("kapli-na-okne", "Капли на холодном оконном стекле, за ним заснеженная улица."),
     tryInLesson: { kind: "vapor", label: "Пар под поршнем" },
@@ -243,35 +254,22 @@ export const lessonEditorial = {
         kind: "vapor-balance", afterParagraph: 1,
         caption: "Поршень вдвое уменьшает объём уже насыщенного пара. Сравни обмен сразу после сжатия и после установления равновесия. Температура постоянна, числа условные.",
       },
-      humidity: {
-        kind: "cooling-jar", afterParagraph: 2,
-        caption: "В закрытой литровой банке всего 12,8 мг воды. При охлаждении часть пара оседает на стекле.",
-      },
     },
   },
   "zaryad-i-zakon-kulona": {
-    title: "Бумага поднялась со стола",
-    lead: "Шарик потёрли о свитер и поднесли к обрывкам бумаги. Некоторые оторвались от стола ещё до касания. Что изменилось в бумаге, пока шарик приближался?",
+    title: "Почему бумага тянется к шарику",
     composition: "spread",
     art: illustration("sharik-i-bumaga", "Рука держит бордовый воздушный шарик над столом. Несколько обрывков бумаги тянутся к нему."),
     tryInLesson: { kind: "coulomb", label: "Раздвинуть заряды" },
-    cardFigures: {
-      force: {
-        kind: "coulomb-forces",
-        afterParagraph: 1,
-        caption: "Слева закреплён заряд +20 нКл. Удвой расстояние и сравни силы. Затем поменяй знак справа и посмотри на стрелки.",
-      },
-    },
   },
   "elektricheskoe-pole": {
-    title: "Стрелка в каждой точке",
-    lead: "Справа от положительного источника стрелка поля смотрит вправо, слева — влево. Как изменится сила, если в ту же точку поместить отрицательный заряд?",
+    title: "Как описать электрическое поле",
     composition: "instrument",
     art: illustration("shar-i-proba", "Большой латунный шар расположен рядом с маленьким пробным шариком на нити."),
     figure: { kind: "point-field" },
     tryInLesson: { kind: "field", label: "Сложить поля в точке" },
     cardFigures: {
-      addition: { kind: "field-addition", beforeText: true, caption: "Добавь вторую стрелку, затем найди диагональ прямоугольника." },
+      addition: { kind: "field-addition", beforeText: true, caption: "Выбери «Оба», чтобы увидеть вторую стрелку. Затем выбери «Сумма» и проследи диагональ прямоугольника." },
     },
     cardArt: {
       patterns: {
@@ -281,8 +279,7 @@ export const lessonEditorial = {
     },
   },
   "potencial-i-rabota-polya": {
-    title: "Две дороги с одним финишем",
-    lead: "К беседке можно подняться по лестнице или по длинной дорожке. Заряд в электрическом поле тоже можно перенести разными путями. Работу поля найдём по заряду и разности потенциалов между началом и концом пути.",
+    title: "Зачем нужна разность потенциалов",
     composition: "window",
     crop: "garden",
     art: illustration("dve-dorogi", "От одних ворот к беседке наверху ведут прямая лестница и извилистая дорожка."),
@@ -291,154 +288,148 @@ export const lessonEditorial = {
       work: {
         kind: "potential-routes",
         afterParagraph: 0,
-        caption: "Заряд +2 мкКл ищет путь от 90 до 30 В. Сравни полную работу поля для обоих путей. На каком участке обхода работа не прирастает?",
+        caption: "Вертикальный пунктир отмечает линии равного потенциала. Пройденный путь показан сплошной линией.",
       },
     },
   },
   "kondensatory": {
-    title: "Пластины можно раздвинуть",
-    lead: "Две латунные обкладки стоят напротив друг друга. Между ними виден зазор. Представь, что их зарядили, отключили от батареи и раздвинули. Какая величина останется прежней?",
+    title: "Где хранится электрическая энергия",
     composition: "plate",
     art: illustration("latunnye-obkladki", "Две параллельные латунные обкладки на керамических опорах. Между дисками виден зазор."),
   },
   "tok-i-soprotivlenie": {
-    title: "Два провода на одном графике",
-    lead: "На два проводника подали одинаковое напряжение. Один пропускает больший ток. По наклону графика можно узнать, у какого сопротивление меньше.",
+    title: "Чем отличаются ток и напряжение",
     composition: "instrument",
-    art: illustration("dve-obmotki", "Два проволочных резистора на керамических сердечниках. На одном из них больше витков."),
-    figure: { kind: "ohm-lines" },
-    tryInLesson: { kind: "slope", label: "Две точки на прямой" },
-    cardFigures: {
-      ohm: { kind: "ohm-slope", afterParagraph: 0, caption: "Переключи проводник. Отметки 2 и 6 В остаются на месте. Сравни, на сколько ампер вырос ток на каждом проводе." },
-    },
+    art: illustration("dva-rezistora", "Два керамических резистора, сиреневый и абрикосовый, лежат на рабочем коврике."),
+    tryInLesson: { kind: "slope", label: "От напряжения к току" },
   },
   "soedineniya-provodnikov": {
-    title: "До развилки и после",
-    lead: "У тока появился второй путь между теми же точками. Поставь по прибору в каждую ветвь, затем сравни сумму показаний с током до развилки.",
+    title: "Как ток распределяется в цепи",
     composition: "window",
     crop: "branch-board",
     art: illustration("dve-lampy-na-plate", "Две лампы горят. Каждая лампа отдельно соединена с обеими шинами, к которым подключена батарея."),
     figure: { kind: "branch" },
     tryInLesson: { kind: "switch", label: "Разомкнуть одну ветвь" },
-    cardFigures: {
-      parallel: { kind: "branch-break", afterParagraph: 1, caption: "Источник держит 6 В. Для опыта считаем сопротивление каждой лампы постоянным и равным 6 Ом." },
-    },
   },
   "polnaya-cep-i-eds": {
-    title: "Батарейка под нагрузкой",
-    lead: "На свободных клеммах батарейки вольтметр показал 1,5 В. После подключения нагрузки показание снизилось. На схеме есть сопротивление, которое объясняет разницу.",
+    title: "Почему под нагрузкой напряжение падает",
     composition: "instrument",
-    art: illustration("batarejka-pod-nagruzkoj", "К батарейке в держателе подключён резистор. Щупы вольтметра касаются клемм."),
+    art: illustration("napryazhenie-bez-nagruzki", "Первый замер. Вольтметр соединён с обеими клеммами батарейки, а резистор пока лежит рядом."),
     figure: { kind: "source-circuit" },
   },
   "rabota-i-moshchnost-toka": {
-    title: "Два чайника, один объём воды",
-    lead: "Представь два чайника: 1 кВт и 2 кВт. Пусть они греют один и тот же объём воды и потерь нет. Как изменятся время нагрева и расход энергии?",
+    title: "Два чайника и один литр воды",
     composition: "spread",
     art: illustration("dva-chajnika", "Рядом стоят коралловый и синий чайники. У синего уже видно белое облачко над носиком."),
   },
   "magnitnoe-pole-i-sila-ampera": {
-    title: "Компас рядом с магнитом",
-    lead: "Магнит лежит слева от компаса. Красный конец стрелки смотрит вправо. Представь, что магнит развернули на месте. Куда теперь повернётся стрелка?",
+    title: "Что показывает стрелка компаса",
     composition: "plate",
-    art: illustration("kompas-u-magnita", "Двухцветный прямоугольный магнит лежит слева от латунного компаса. Красный конец стрелки направлен вправо."),
+    art: compassBeforeTurn,
+    cardFigures: {
+      field: {
+        kind: "compass-turn", afterParagraph: 0,
+        initial: compassBeforeTurn,
+        turned: illustration("kompas-razvorot", "Магнит развёрнут южным полюсом к компасу. Красный конец стрелки смотрит влево, к магниту."),
+        caption: "Сначала компас ближе к северному полюсу, после разворота — к южному. Стрелка ориентируется по местному полю. Здесь поле магнита гораздо сильнее земного.",
+      },
+    },
     exampleFigures: {
       ex1: {
         kind: "wire-projection", afterStep: 1,
-        caption: "Горизонтальная стрелка показывает поле, пунктир — поперечную проекцию провода. В задаче угол 30°. Для сравнения попробуй 0° и 90°.",
+        caption: "I — ток в проводе длиной 25 см, B — поле. Пунктир показывает поперечную проекцию. Сравни 30° из условия с 0° и 90°.",
       },
     },
   },
   "sila-lorenca": {
-    title: "Кольцо внутри трубки",
-    lead: "В разреженном газе виден след электронного пучка. Магнитное поле загнуло его в кольцо. Чтобы разобраться с направлением силы, проследим за одной частицей.",
+    title: "Почему светящийся след изгибается",
     composition: "window",
     crop: "trace",
-    art: illustration("sled-elektronov", "Крупный план стекла трубки. Внутри виден тонкий круговой бирюзовый след электронного пучка."),
+    art: illustration("trubka-i-puchok", "Внутри стеклянной колбы электронный пучок оставляет тонкий бирюзовый след в форме кольца. Снаружи видна медная катушка."),
     tryInLesson: { kind: "helix", label: "След с двух сторон" },
     cardFigures: {
       orbit: {
-        kind: "spiral-in-field", afterParagraph: 2,
-        caption: "Метка показывает одну частицу на двух видах. Оборот длится 1 с. Убери движение вдоль поля и посмотри, что останется от винтовой линии.",
+        kind: "spiral-in-field", afterParagraph: 0,
+        caption: "Один оборот длится 1 с. На виде с торца метка за это время возвращается в исходную точку.",
       },
     },
   },
   "magnitnyj-potok-i-indukciya": {
-    title: "Магнит у края катушки",
-    lead: "Магнит подносят к катушке, затем держат неподвижно. Если катушка замкнута, в какой из этих моментов по ней идёт индукционный ток?",
+    title: "Как получить ток с помощью магнита",
     composition: "window",
     art: illustration("magnit-i-katushka", "Рука подносит двухцветный магнит к открытому торцу медной катушки."),
     cardFigures: {
       induction: [
         { kind: "magnet-coil", afterParagraph: 0, caption: "Сравни направление поля внутри катушки при приближении и удалении магнита. После остановки показано состояние, когда ток уже затух." },
         { kind: "moving-loop", afterParagraph: 3,
-          caption: "Рамка 30 × 20 см, поле 0,5 Тл. Ползунок показывает отдельные положения во время входа. Удвой скорость, оставив рамку наполовину в поле. Что меняется? Крайние положения показывают рамку целиком снаружи или уже целиком внутри." },
+          caption: "Рамка 30 × 20 см, поле 0,5 Тл. Ползунок задаёт положение рамки при входе." },
       ],
     },
   },
   "samoindukciya": {
-    title: "Ток набирается постепенно",
-    lead: "Цепь с катушкой и резистором замкнули. Сразу после замыкания график тока поднимается круто, потом выравнивается. На каком участке ток меняется быстрее?",
+    title: "Когда катушка действует сама на себя",
     composition: "instrument",
     art: illustration("mednaya-obmotka", "На катушке видны витки медной проволоки."),
     figure: { kind: "inductor" },
     tryInLesson: { kind: "trace", label: "Ток после замыкания" },
-    cardLeads: {
-      energy: "Проведи метку от нуля вправо. Где ток растёт быстрее? Сверься с показаниями [[ЭДС самоиндукции]].",
-    },
     cardFigures: {
       energy: { kind: "inductor-trace", afterParagraph: 0 },
     },
     cardArt: {
       linkage: {
-        ...illustration("mednaya-obmotka", "На синем коврике катушка с медной обмоткой и двумя свободными концами. Кот разглядывает ближний провод."),
+        ...illustration("vitki-i-serdechnik", "Начало обмотки крупным планом. Медная проволока виток за витком огибает тёмный сердечник."),
         afterParagraph: 0,
       },
     },
   },
   "kolebatelnyj-kontur-i-peremennyj-tok": {
-    title: "Ток после разряда",
-    lead: "В колебательном контуре конденсатор на миг полностью разряжен, а ток ещё течёт. Куда в этот момент перешла вся энергия?",
+    title: "Почему ток продолжается после разряда",
     composition: "window",
     crop: "contour",
     art: illustration("katushka-i-plastiny", "Медная катушка и две латунные пластины конденсатора. Два провода замыкают контур."),
-    figure: { kind: "lc-energies" },
     cardFigures: {
+      period: { kind: "lc-periods", afterParagraph: 0 },
+      damping: { kind: "lc-damping", afterParagraph: 0 },
+      resonance: { kind: "lc-resonance", afterParagraph: 0 },
+      generator: { kind: "lc-generator", afterParagraph: 1 },
+      transformer: { kind: "lc-transformer", afterParagraph: 0 },
+      line: { kind: "lc-power-line", afterParagraph: 3 },
       ac: {
-        kind: "equal-heating", afterParagraph: 0,
-        caption: "Период длится 1 с. Сдвинь метку к началу: за первую восьмую секунды площади отличаются. Сравни их снова за полный период.",
+        kind: "equal-heating", afterParagraph: 1,
+        caption: "Площадь под графиком мощности равна выделенной теплоте. Кривая относится к переменному току, горизонтальная линия на уровне 16 Вт к постоянному. Сдвинь метку к началу периода: за первую восьмую секунды теплоты разные. За полный период, 1 с, обе равны 16 Дж.",
       },
     },
   },
   "elektromagnitnye-volny": {
-    title: "Поймать станцию у окна",
-    lead: "Антенна ловит радиоволны. Лампа рядом излучает видимый свет. Посмотри, где они находятся на одной шкале частот.",
+    title: "От передающей антенны до приёмника",
     composition: "window",
     crop: "tall",
     art: illustration("radio-na-podokonnike", "Девушка настраивает маленький радиоприёмник. Кот сидит на подоконнике, за стеклом видна антенна на крыше."),
+    cardFigures: {
+      speed: { kind: "radio-delay", afterParagraph: 0, caption: "Запусти сигнал. Светлая точка отмечает, как далеко он успел дойти. Время на шкале дано в микросекундах." },
+    },
   },
   "svet-i-otrazhenie": {
-    title: "Лампа под стеклом",
-    lead: "На столе лежит зеркало. В нём видно лампу, хотя под стеклом её нет. Проследи путь света от лампы до глаза.",
+    title: "Когда свет можно изобразить лучом",
     composition: "plate",
+    practiceCard: "mirror",
     art: illustration("lampa-v-zerkale", "Девушка смотрит на отражение настольной лампы в плоском зеркале на столе."),
   },
   "sfericheskie-zerkala": {
-    title: "Кот в ложке вверх ногами",
-    lead: "В ложке виден кот, и уши у него смотрят вниз. Поднеси вогнутую сторону ложки ближе к предмету: можно поймать момент, когда изображение перевернётся снова.",
+    title: "Почему в ложке изображение перевёрнуто",
     composition: "plate",
+    practiceCard: "rays",
     art: illustration("kot-v-lozhke", "В вогнутой чаше ложки видно перевёрнутое отражение кота."),
   },
   "prelomlenie-i-polnoe-otrazhenie": {
-    title: "Карандаш у поверхности",
-    lead: "У поверхности воды прямой карандаш кажется согнутым. В опыте можно менять угол падения луча. Найди угол, после которого луч останется в воде.",
+    title: "Как увидеть предмет под водой",
     composition: "spread",
-    art: illustration("karandash-v-vode", "Прямой карандаш в стакане с водой выглядит слегка надломленным у поверхности."),
+    art: illustration("karandash-u-granitsy", "Через стекло видно, как у самой поверхности смещается и кажется шире погружённая часть прямого карандаша."),
     tryInLesson: { kind: "fronts", label: "Свет на границе воды" },
     cardFigures: {
       snell: {
         kind: "refraction-fronts", afterParagraph: 2,
-        caption: "Линии соединяют точки одного гребня. При 0° луч идёт прямо, а расстояние между гребнями в воде всё равно меньше. Поверни луч и проследи, как гребни сходятся на границе.",
+        caption: "Каждая линия отмечает гребень волны. Выбери 0° и сравни расстояния между линиями. При 60° проследи, где гребни сходятся на границе.",
       },
     },
     cardArt: {
@@ -449,24 +440,17 @@ export const lessonEditorial = {
     },
   },
   "tonkie-linzy": {
-    title: "Поймать изображение на листе",
-    lead: "Поставь перед собирающей линзой светящийся предмет, а за ней — лист бумаги. При каком положении листа изображение станет резким? В опыте можно менять расстояние до предмета.",
+    title: "Как линза собирает изображение",
     composition: "window",
+    practiceCard: "rays",
     art: illustration("strelka-na-ekrane", "Слева светится стрелка вверх. Справа за линзой на бумажном экране её изображение направлено вниз."),
     tryInLesson: { kind: "rays", label: "Построить изображение" },
-    cardFigures: {
-      rays: { kind: "lens-rays", afterParagraph: 0, caption: "Метки F показывают фокусы линзы. У рассеивающей линзы пунктир продолжается в сторону источника." },
-    },
   },
   "glaz-i-korrekciya-zreniya": {
-    title: "Посмотри через очки",
-    lead: "Кот выглядывает поверх очков. Если дальние буквы расплываются, через подходящие стёкла они станут чётче. Посмотрим, где соберутся лучи.",
+    title: "Почему глаз видит и вблизи, и вдали",
     composition: "plate",
     art: illustration("kot-za-ochkami", "Кот выглядывает из-за стола поверх круглых очков."),
     tryInLesson: { kind: "gaze", label: "Фокус вблизи и вдаль" },
-    cardLeads: {
-      eye: "Посмотри на края треугольника, затем на огонёк за окном. Чтобы увидеть каждый предмет резко, глаз должен собрать свет от него точно на сетчатке.",
-    },
     cardFigures: {
       eye: {
         kind: "accommodation",
@@ -477,8 +461,7 @@ export const lessonEditorial = {
     },
   },
   "interferenciya-i-difrakciya": {
-    title: "Почему диск переливается",
-    lead: "Поверни диск под лампой. Цветные полосы сместятся вместе с углом. Свет отражается от множества близких дорожек. Разберём, под какими углами отражённые волны усиливают друг друга.",
+    title: "Откуда на диске цветные полосы",
     composition: "window",
     crop: "tall",
     art: illustration("raduga-na-diske", "На рабочей стороне компакт-диска виден широкий цветной блик. Остальная поверхность отражает более тусклый свет."),
@@ -490,75 +473,77 @@ export const lessonEditorial = {
     },
   },
   "otnositelnost-i-energiya-pokoya": {
-    title: "Один такт в вагоне",
-    lead: "Кот сидит у окна, фонари проплывают мимо. Представь, что в вагоне поставили часы из двух зеркал. Два наблюдателя отмечают отправление и возвращение одного луча. Совпадут ли их измерения?",
+    title: "Мяч и свет в движущемся вагоне",
     composition: "window",
     crop: "train",
     art: illustration("kot-v-vagone", "Кот сидит на сиденье ночного вагона. За большим окном видны полосы света."),
+    cardFigures: {
+      addition: {
+        kind: "train-speeds", afterParagraph: 1,
+        art: {
+          src: "/art/lesson-hooks/myach-i-fonarik-v1.webp", compact: "/art/lesson-hooks/myach-i-fonarik-v1-720.webp",
+          width: 1440, height: 720, alt: "Мефистофель следит за летящим мячом. Фонарик светит в ту же сторону.",
+        },
+      },
+      proper: { kind: "muon-path", afterParagraph: 3, caption: "Сравни две оценки пути при одной скорости. Поправка учитывает замедление времени по земным часам. У каждого отдельного мюона путь до распада свой." },
+      energy: { kind: "particle-energy", afterParagraph: 1, caption: "Энергия покоя пылинки 12 Дж. Сплошная часть полосы показывает энергию покоя, заштрихованная показывает прибавку от движения: кинетическую энергию, о ней следующая карточка." },
+    },
   },
   "foton": {
-    title: "Ярче — это сколько фотонов?",
-    lead: "У двух пучков одна частота. В ярком за секунду приходит больше фотонов. Отдельный фотон несёт столько же энергии, сколько в слабом пучке.",
+    cover: {
+      title: "Фотон",
+      subtitle: "Энергия и импульс света",
+      src: "/art/lesson-hooks/priemnik-fotonov-v1-1600.webp",
+      compact: "/art/lesson-hooks/priemnik-fotonov-v1-800.webp",
+    },
+    title: "Как свет передаёт энергию",
     composition: "instrument",
-    art: illustration("dva-puchka-odnogo-cveta", "Два красных луча оставляют пятна на экране. Нижнее пятно ярче."),
-    figure: { kind: "photon-count" },
+    art: photonReceivers,
+    figure: { kind: "photon-count", observation: photonReceivers },
+    cardFigures: {
+      quantum: { kind: "photon-energy-share", afterParagraph: 1 },
+    },
   },
   "fotoeffekt": {
-    title: "Свет на пластине",
-    lead: "Под стеклом фотоэлемента видно металлическую пластину и тонкую проволочную петлю. Когда свет выбивает из пластины электроны, петля может их собрать. Как узнать, какой энергии хватит для выхода?",
+    title: "Почему яркости света бывает недостаточно",
     composition: "plate",
     art: illustration("plastina-v-fotoelemente", "В стеклянной колбе видны изогнутая серебристая пластина и отдельная тонкая петля перед ней."),
   },
   "stroenie-atoma-i-postulaty-bora": {
-    title: "Четыре линии в темноте",
-    lead: "На экране спектроскопа видны отдельные линии. Каждая соответствует переходу между двумя уровнями. Почему у красной линии энергия фотона меньше, чем у фиолетовой?",
+    title: "Что можно узнать об атоме по его свету",
     composition: "window",
     crop: "top",
     art: illustration("linii-vodoroda", "Девушка смотрит на четыре цветные линии видимого спектра водорода."),
     tryInLesson: { kind: "spectrum", label: "Четыре линии водорода" },
-    cardLeads: {
-      levels: "Сравни переходы $3\\to2$ и $6\\to2$. У какой линии волна короче?",
-    },
-    cardFigures: {
-      levels: { kind: "atom-levels", afterParagraph: 0, caption: "Уровни нанесены по энергии. Нижний на схеме — $n=2$. Длина и яркость цветных штрихов условные." },
-    },
   },
   "atomnoe-yadro-i-energiya-svyazi": {
-    title: "Разделить ядро на части",
-    lead: "Масса ядра меньше суммы масс свободных нуклонов. Разница скажет, сколько энергии нужно подвести, чтобы разделить ядро на отдельные протоны и нейтроны.",
-    composition: "study",
-    figure: { kind: "binding" },
-    cardFigures: {
-      binding: {
-        kind: "mass-difference", afterParagraph: 0,
-        caption: "Все три массы взяты для ядерных частиц. Сравни сумму для свободных нуклонов с массой готового ядра.",
-      },
-    },
+    title: "Что удерживает частицы в ядре",
+    composition: "plate",
+    art: illustration("dve-fishki", "Две фишки для модели ядра на раскрытой тетради. Янтарная обозначает протон, синяя обозначает нейтрон."),
+    tryInLesson: { kind: "reaction", label: "Три изотопа водорода" },
   },
   "yadernye-reakcii": {
-    title: "Что вылетело вместе с кислородом?",
-    lead: "В ядро азота попала альфа-частица. Среди продуктов есть ядро кислорода. Чтобы узнать, что вылетело вместе с ним, посчитай нуклоны и заряд по обе стороны стрелки.",
+    title: "Как узнать, какая частица появилась в реакции",
     composition: "atlas",
+    art: illustration("razvilka-sledov", "Девушка рассматривает учебную иллюстрацию. К одной точке подходит светлый след, а от неё расходятся два других."),
     figure: { kind: "nuclear-balance" },
     tryInLesson: { kind: "reaction", label: "Восстановить частицу" },
     cardFigures: {
       conservation: { kind: "reaction-ledger", afterParagraph: 1 },
+      "fission-fusion": { kind: "reaction-energy-change", afterParagraph: 0 },
     },
     cardArt: {
       "fission-fusion": { ...illustration("kraj-solnca", "Над ярким краем Солнца видна короткая петля протуберанца на фоне тёмного неба."), afterParagraph: 1 },
     },
   },
   "radioaktivnost-i-poluraspad": {
-    title: "Два следа в камере",
-    lead: "В стеклянной камере ненадолго остались следы заряженных частиц. Момент отдельного распада заранее не угадаешь. Для большой группы ядер можно предсказать, сколько в среднем останется.",
+    title: "Закономерность в случайных событиях",
     composition: "window",
     art: illustration("sledy-v-kamere", "В темноте внутри камеры видны два светлых следа заряженных частиц."),
-    cardLeads: {
-      types: "При альфа-распаде вылетает ядро гелия с двумя протонами и двумя нейтронами. При бета-минус-распаде нейтрон в ядре превращается в протон. При этом рождаются электрон и электронное антинейтрино. При гамма-переходе ядро испускает фотон и теряет часть энергии.",
+    closingArt: {
+      src: "/art/lesson-hooks/kot-i-kniga-v1.webp", compact: "/art/lesson-hooks/kot-i-kniga-v1-720.webp",
+      width: 1440, height: 600, alt: "Чашка из первой темы теперь на блюдце. Мефистофель спит на закрытой книге.",
     },
     tryInLesson: { kind: "decay", label: "Что остаётся в ядре" },
-    cardFigures: {
-      types: { kind: "decay-products", afterParagraph: 0 },
-    },
   },
 };

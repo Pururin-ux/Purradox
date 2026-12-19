@@ -1,10 +1,14 @@
 .companion-surface { position:relative; width:135%; margin-inline:-17.5%; }
 .draft-resume-illustration { overflow:visible; }
-.learning-resume { overflow:hidden; --resume-bg:#f3edf9; --resume-soft:#e9ddf3; --resume-ink:#45334f; --resume-muted:#80658d; --resume-wine:#77519a; }
+/* The return screen has its own soft fill and secondary ink; the rest of the palette comes from tokens.css. */
+.learning-resume { overflow:hidden; --resume-soft:#e9ddf3; --resume-muted:#80658d; }
 .learning-resume .draft-resume-position { background:#e8ddf1; color:#71517d; }
 .learning-resume .draft-resume-place-icon { background:#f8f1fc; color:#a482b7; }
-.learning-resume .draft-resume-continue { background:linear-gradient(120deg,#ffdfa0,#ffc887); color:#62405d; box-shadow:0 12px 28px #b8774b20; }
-.learning-resume .draft-resume-continue:hover { background:linear-gradient(120deg,#ffe7b5,#ffd496); box-shadow:0 16px 32px #b8774b30; }
+.draft-resume-place-title { min-width:0; overflow-wrap:anywhere; }
+.draft-resume-place-kind, .draft-resume-detail[data-position-detail] { display:none; }
+.learning-resume .draft-resume-continue { background:linear-gradient(120deg,#ffdfa0,#ffc887); color:#62405d; box-shadow:var(--shadow-2); }
+.learning-resume .draft-resume-continue:hover { background:linear-gradient(120deg,#ffe7b5,#ffd496); box-shadow:var(--shadow-lift); }
+.learning-resume .draft-resume-continue:is(:active,[data-touch-pressed]) { box-shadow:var(--shadow-1), var(--shadow-press); }
 .learning-resume .draft-resume-button-tail { color:#8c587f; }
 .learning-resume .draft-resume-tracks svg { color:#9e6686; opacity:.85; }
 .learning-resume .draft-resume-detail { color:#765f7d; }
@@ -12,9 +16,10 @@
 .learning-resume .draft-resume-restart:hover { background:#e8dcf1; color:#77519a; }
 .learning-resume .companion-name { color:#77519a; }
 .draft-restart-dialog {
- --background:24 100% 99%; --foreground:274 21% 25%; --primary:271 31% 46%; --primary-foreground:24 100% 98%;
- --muted-foreground:282 14% 43%; --accent:276 46% 91%; --accent-foreground:274 21% 25%; --ring:271 31% 46%;
- background:var(--graphic-paper,#fffcfa); color:var(--resume-ink,#45334f); box-shadow:0 22px 70px #35214933;
+ /* Paper instead of the page ground. --input stays unset here, as it was before tokens moved to :root:
+    the Cancel button carries the kit's border-input class on a zero-width border. */
+ --background:var(--card); --input:initial;
+ background:var(--graphic-paper,#fffcfa); color:var(--resume-ink,#45334f); box-shadow:var(--shadow-3);
 }
 .draft-restart-dialog p { color:var(--resume-muted,#765f7d); }
 .draft-restart-dialog .draft-restart-cancel { background:#e9ddf3; color:#553b66; }
@@ -28,4 +33,33 @@
  .companion-surface { width:130%; margin-inline:-15%; }
  .learning-resume .draft-resume-illustration { max-width:440px; margin:-10px auto 0; }
  .learning-resume .draft-resume-card { row-gap:4px; }
+}
+@media (max-width:660px) and (max-height:720px) {
+ .learning-resume { padding-block-start:8px; }
+ .learning-resume .draft-resume-illustration {
+  max-width:clamp(124px, calc(100svh - 390px), 264px);
+  padding-top:0;
+  margin:0 auto;
+ }
+ .learning-resume .draft-resume-illustration .companion-surface { width:100%; margin-inline:0; }
+ .learning-resume .draft-resume-heading { padding-bottom:8px; }
+ .learning-resume .draft-resume-line { margin-bottom:10px; }
+ .learning-resume .draft-resume-position { min-height:56px; padding-block:7px; }
+ .learning-resume .draft-resume-actions { margin-top:12px; }
+}
+@media (max-width:660px) and (max-height:600px) {
+ .learning-resume .draft-resume-illustration { max-width:clamp(124px, calc(100svh - 422px), 200px); }
+ .draft-resume-content:has(> [data-position-detail]) { display:flex; flex-direction:column; }
+ .draft-resume-content:has(> [data-position-detail]) .draft-resume-actions { display:contents; }
+ .draft-resume-content:has(> [data-position-detail]) .draft-resume-continue { flex:none; margin-top:12px; }
+ .draft-resume-content:has(> [data-position-detail]) .draft-resume-restart { order:2; align-self:center; }
+ .draft-resume-place-kind { display:inline; }
+ .draft-resume-position:has(.draft-resume-place-kind) .draft-resume-place-title { display:none; }
+ .learning-resume .draft-resume-detail[data-position-detail] { display:block; order:1; margin:8px 0 6px; }
+}
+@media (max-width:360px) {
+ .learning-resume .draft-resume-continue { padding-inline:14px 8px; }
+ .learning-resume .draft-resume-button-tail { gap:7px; }
+ .learning-resume .draft-resume-tracks { gap:5px; }
+ .learning-resume .draft-resume-arrow { width:36px; }
 }

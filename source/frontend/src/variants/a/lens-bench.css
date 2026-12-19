@@ -1,0 +1,134 @@
+.lens-bench.instrument-stage { margin-inline:0; background:#f7efed; }
+.lens-bench > .lens-bench-paths { position: absolute; inset: 0; pointer-events: none; }
+.lens-bench-apparatus {
+  position: absolute;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+.lens-bench-rail {
+  fill: none;
+  stroke: #a08091;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.lens-bench-inlay { fill: none; stroke: #f0d5a8; stroke-width: 1.8; }
+.lens-bench-axis { fill: none; stroke: #8a748d; stroke-width: 1.3; stroke-dasharray: 3 6; }
+.lens-bench-ray {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lens-bench-ray-amber { stroke: #a44e28; }
+.lens-bench-ray-blue { stroke: #2b6c76; }
+.lens-bench-extension { stroke-dasharray: 4 3; opacity: .82; }
+.lens-bench-object,
+.lens-bench-projection,
+.lens-bench-virtual {
+  fill: none;
+  stroke: #ffd48f;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lens-bench-projection { stroke: #8c462b; }
+.lens-bench-virtual { stroke: #6c4685; stroke-dasharray: 4 3; }
+.lens-bench-spots { fill: #f6c692; stroke: #a05b36; stroke-width: 1; }
+.lens-bench-focus { fill: #614673; font: 630 20px var(--resume-type, system-ui); }
+.lens-bench-focus circle { stroke: #fffcfa; stroke-width: 1.5; }
+.lens-bench-focus text {
+  paint-order: stroke;
+  stroke: #f7efed;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.lens-bench-paper-edge, .lens-bench-paper-edge-halo, .lens-bench-image-point {
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.lens-bench-paper-edge-halo { stroke:#fffae9; stroke-width:4.8; }
+.lens-bench-paper-edge { stroke:#67467b; stroke-width:2.2; }
+.lens-bench-image-point { fill:#aa5527; stroke:#fffae9; stroke-width:1.5; }
+.lens-miss-key {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:3px 16px;
+  padding-inline:4px;
+  font-size:14px;
+  color:#604970;
+}
+.lens-miss-key span::before {
+  content:"";
+  display:inline-block;
+  width:12px;
+  height:3px;
+  margin-inline-end:7px;
+  border-radius:3px;
+  background:#67467b;
+  vertical-align:middle;
+}
+.lens-miss-key span:last-child::before {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#aa5527;
+}
+
+.study-lab.lab-lens { margin-top: 18px; }
+.lens-workbench { display: grid; gap: 14px; }
+.lens-workbench .lens-positions {
+  gap: 16px;
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lens-workbench .lab-control label {
+  gap: 6px;
+  margin: 0;
+  align-items: baseline;
+  flex-wrap: wrap;
+  color: #614771;
+  font-weight: 570;
+}
+.lens-workbench .lab-control [data-nodrag] { min-height: 44px; }
+.lens-workbench .lab-control [role="slider"] { width: 22px; height: 26px; min-height: 0; border-radius: 9px; }
+.lens-workbench .lab-control [role="slider"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px 8px;
+  border-inline-start: 1px solid #fff9ed9c;
+}
+.lens-workbench .lens-positions > :last-child [role="slider"] { background: #aa7858; }
+.lens-observation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 7px 16px;
+  min-height: 103px;
+  margin: 0;
+  padding: 13px 16px;
+  background: #f2e9f5;
+  border-radius: var(--r-2);
+  color: #604970;
+}
+.lens-observation[data-sharp="true"] { background: #eef0e5; color: #40553f; }
+.lens-verdict { margin: 0; font-size: 16px; font-weight: 690; line-height: 1.35; }
+.lens-observation p:not(.lens-verdict) { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.48; }
+.lens-reading { font-size: 15px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 660px) {
+  .lens-workbench { gap: 10px; }
+  .lens-bench-focus { font-size: 29px; }
+  .lens-workbench .lens-positions { gap: 13px; }
+  .lens-workbench .lab-control label { font-size: 14px; }
+  .lens-workbench .lab-control output { font-size: 15px; }
+  .lens-observation { padding: 11px 12px; }
+}
+@media (max-width: 380px) {
+  .lens-bench-focus { font-size: 35px; }
+}

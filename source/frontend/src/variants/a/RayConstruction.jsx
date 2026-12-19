@@ -9,6 +9,7 @@ import { specimenUrl } from "./OpticalSpecimen";
 import { gradeDrawing, grid, makeRayScene, numberText, onBoard, opticLessons, pointText, rayCrossing, rayRule, readStep } from "@/lib/rayOptics";
 import RayBoard from "./RayBoard";
 import "./ray-construction.css";
+import "./study-figures.css";
 
 const steps = ["Луч 1", "Луч 2", "Изображение"];
 const fields = [[0],[1],[2,3]];
@@ -70,7 +71,7 @@ function Feedback({ scene, result, marked, onEdit, onNext }) {
   </div>;
 }
 
-function Practice({ slug, focused }) {
+function Practice({ slug, focused, cardId = "rays" }) {
   const instruments = opticLessons[slug];
   const { state } = useLocation();
   const [index,setIndex] = useState(() => mountedSessions.get(slug)?.index ?? 0);
@@ -81,6 +82,7 @@ function Practice({ slug, focused }) {
   const [resetOpen,setResetOpen] = useState(false);
   const benchRef = useRef(null);
   const moveTourFocus = useRef(false);
+  const restoreBoardFocus = useRef(false);
   useEffect(() => {
     if (!moveTourFocus.current) return;
     moveTourFocus.current = false;
@@ -94,6 +96,11 @@ function Practice({ slug, focused }) {
   useEffect(() => { mountedSessions.set(slug, { index, attempts }); }, [slug,index,attempts]);
   const directionId = useId(), switchId = useId();
   const attempt = attempts[index], { step, values, saved, guides } = attempt;
+  useEffect(() => {
+    if (!restoreBoardFocus.current || step === null) return;
+    restoreBoardFocus.current = false;
+    benchRef.current?.querySelector(".ray-board > svg")?.focus();
+  }, [step]);
   const scene = makeRayScene(instruments[index], attempt.turn);
   const reviewed = step === null;
   const result = gradeDrawing(scene, values);
@@ -117,6 +124,7 @@ function Practice({ slug, focused }) {
     setAttempts(prev => prev.map((item,i) => i === index ? fn(item) : item));
   }
   function edit(stepIndex) {
+    if (reviewed) restoreBoardFocus.current = true;
     setNotice(""); setManual(false); setResetOpen(false);
     update(a => ({ ...a, step: stepIndex }));
   }
@@ -185,10 +193,10 @@ function Practice({ slug, focused }) {
     <header className="ray-cover">
       <div className="ray-cover-copy"><Heading>Построй изображение</Heading>
         <p>Проведи два луча от источника S и найди изображение S′.</p></div>
-      {focused && <img src="/art/optics/study/student-320.webp"
-        srcSet="/art/optics/study/student-320.webp 320w, /art/optics/study/student-640.webp 640w"
+      {focused && <img src="/art/optics/study/pencil-320.webp"
+        srcSet="/art/optics/study/pencil-320.webp 320w, /art/optics/study/pencil-640.webp 640w"
         sizes="(max-width:650px) 34vw, 300px" width="640" height="320" alt="" aria-hidden="true" draggable="false"/>}
-      {!focused && <Link className="ray-expand" to={"/lesson/"+slug+"?block=rays&mode=practice"} state={state} aria-label="Открыть построение на весь экран" title="На весь экран"><Expand size={18} aria-hidden="true"/></Link>}
+      {!focused && <Link className="ray-expand" to={"/lesson/"+slug+"?block="+cardId+"&mode=practice"} state={state} aria-label="Открыть построение на весь экран" title="На весь экран"><Expand size={18} aria-hidden="true"/></Link>}
     </header>
     <div className="ray-body">
       <div className="ray-setup">
@@ -270,6 +278,6 @@ function Practice({ slug, focused }) {
   </section>;
 }
 
-export default function RayConstruction({ slug, focused = false }) {
-  return <Practice key={slug} slug={slug} focused={focused}/>;
+export default function RayConstruction({ slug, focused = false, cardId }) {
+  return <Practice key={slug} slug={slug} focused={focused} cardId={cardId}/>;
 }

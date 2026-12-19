@@ -1,4 +1,3 @@
-import "./optical-paper.css";
 
 // The anchor is measured on the painted optical surface at the principal axis.
 // Surface heights exclude the brass foot. The construction uses the paraxial principal plane.

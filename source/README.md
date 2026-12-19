@@ -6,7 +6,7 @@
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -c source/backend/requirements.txt fastapi uvicorn python-dotenv pytest pytest-xdist requests
+.\.venv\Scripts\python.exe -m pip install -r source/backend/requirements.txt
 Push-Location source/frontend
 corepack yarn install --frozen-lockfile
 Pop-Location

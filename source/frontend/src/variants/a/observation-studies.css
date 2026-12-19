@@ -1,0 +1,77 @@
+.lesson-figure:has(> .observation) {
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  max-width:32rem;
+  padding:0;
+  margin-inline:auto;
+}
+.observation {
+  width:100%;
+  min-width:0;
+  max-width:32rem;
+  margin-inline:auto;
+  padding:6px 6px 12px;
+  border-radius:20px;
+  background:#fdf9f3;
+}
+.observation-ember {
+  border-radius:16px;
+  background:radial-gradient(ellipse at 30% 20%,#74414f 0%,#362738 42%,#1d1b32 100%);
+}
+.observation-landscape {
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:16px;
+  background:#262543;
+}
+.muon-horizon { position:relative; }
+.observation-speeds {
+  display:flex;
+  justify-content:space-evenly;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  margin:8px 0 0;
+  text-align:center;
+  font-size:14px;
+}
+.observation-speeds dd { margin:2px 0; font-size:17px; font-weight:650; font-variant-numeric:tabular-nums; }
+.observation-speeds.blind-readings {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  gap:4px;
+}
+.muon-reading {
+  position:absolute;
+  inset:16% 3% auto 34%;
+  font-size:clamp(14px,2vw,17px);
+  line-height:1.4;
+  color:#cee1ff;
+}
+.muon-reading strong { display:block; font-variant-numeric:tabular-nums; color:white; }
+.observation .lesson-experiment-options { margin:8px auto 0; justify-content:center; flex-wrap:wrap; }
+.observation-controls {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:6px 14px 0 6px;
+}
+.observation-controls .observation-toggle {
+  flex:none;
+  width:44px;
+  height:44px;
+  padding:0;
+  color:#fff;
+  background:var(--resume-wine);
+  border-radius:50%;
+}
+.observation-controls .observation-toggle:hover { background:#59376e; color:white; }
+.observation-reading {
+  white-space:pre-line;
+  text-align:center;
+  font-size:16px;
+  font-variant-numeric:tabular-nums;
+  font-weight:650;
+  color:var(--resume-ink);
+}
+.observation .lesson-figure-svg { font-size:18px; }

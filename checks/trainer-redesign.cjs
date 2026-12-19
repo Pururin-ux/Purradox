@@ -2,6 +2,16 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
 const { withPage, enter, act, tick, sourceModule, frontend, dom, trainer, setReducedMotion, portraitFrames } = require('./learning-load.cjs');
+
+test('a report selects the solution figure or the same task’s question figure before loading artwork', () => {
+  const { trainerFigureDefinition } = sourceModule(path.join(frontend, 'src/variants/a/trainer-figure-meta.js'));
+  assert.equal(trainerFigureDefinition({}, 'solution', 'zakony-nyutona-i-plotnost:t2', true), null);
+  const boat = { solutionFigure: { kind:'boat-velocity', study:{ across:4, current:3 } } };
+  assert.equal(trainerFigureDefinition(boat, 'question', 'A2'), null);
+  assert.equal(trainerFigureDefinition(boat, 'solution', 'srednyaya-i-otnositelnaya-skorost:t3', true).kind, 'BoatVelocity');
+  assert.equal(trainerFigureDefinition({}, 'solution', 'tok-i-soprotivlenie:t2'), null);
+  assert.equal(trainerFigureDefinition({}, 'solution', 'tok-i-soprotivlenie:t2', true).kind, 'ResistorLine');
+});
 const { createLearningDraftStore } = sourceModule(path.join(frontend, 'src/lib/learningDraft.js'));
 const field = (h, id) => h.host.querySelector('[data-testid="' + id + '"]');
 const assertGraphicReaction = (h, pose) => {
@@ -175,4 +185,49 @@ test('repeated mistakes use the curious cat and keep retry and explanation avail
     assert.equal(h.actions.failed.length,2);
     assert.equal(h.actions.solved.length,0);
   });
+});
+
+test('an open attempt refreshes each revision of the solution without regrading', async () => {
+  const reviewItems = [];
+  const task = trainer.tasks[0];
+  const _assessment = { revision: 'same-answer', draftRevision: 'same-draft', legacy: {} };
+  const version = n => ({ ...trainer, _assessment, tasks: [{ ...task, feedbackVersion: n }] });
+  await withPage('trainer', true, async h => {
+    await h.render();
+    await enter(field(h, 'trainer-t1-input'), '11');
+    h.state.response = { correct: false, answer: 7, feedbackVersion: 1, solution: [{ text: 'Исходный разбор' }] };
+    await click(h, 'trainer-t1-check-btn');
+    assert.match(field(h, 'trainer-solution').textContent, /Исходный разбор/);
+    for (const n of [2, 3]) {
+      const text = 'Новая редакция ' + n;
+      reviewItems[0] = { id: task.id, feedbackVersion: n, solution: [{ text }] };
+      await act(async () => { h.client.setQueryData(h.key, version(n)); await tick(); });
+      await h.waitFor(() => field(h, 'trainer-solution')?.textContent.includes(text));
+      assert.equal(h.state.reviewPosts.length, n - 1);
+      assert.equal(String(h.state.reviewPosts.at(-1).priorAnswers[task.id]), '11');
+    }
+    assert.equal(h.state.posts.length, 1);
+    assert.equal(h.actions.failed.length, 1);
+    assert.equal(h.actions.solved.length, 0);
+  }, { data: version(1), reviewItems });
+});
+
+test('a saved solution rejects an older response and retries without checking the task', async () => {
+  const task = { ...trainer.tasks[0], id: 'review-topic:t1', feedbackVersion: 2 };
+  const reviewItems = [{ id: task.id, feedbackVersion: 1, solution: [{ text: 'Устаревший текст' }] }];
+  await withPage('trainer', true, async h => {
+    await h.render();
+    await h.waitFor(() => h.state.reviewPosts.length && !h.client.isFetching());
+    await h.flush();
+    const solution = field(h, 'trainer-solution');
+    assert.doesNotMatch(solution.textContent, /Устаревший текст/);
+    const retry = [...solution.querySelectorAll('button')].find(e => e.textContent === 'Повторить загрузку');
+    assert.ok(retry);
+    reviewItems[0] = { id: task.id, feedbackVersion: 2, solution: [{ text: 'Новый разбор' }] };
+    await act(async () => { retry.click(); await tick(); });
+    await h.waitFor(() => solution.textContent.includes('Новый разбор'));
+    assert.equal(h.state.reviewPosts.length, 2);
+    assert.equal(h.state.posts.length, 0);
+    assert.equal(h.actions.failed.length + h.actions.solved.length, 0);
+  }, { entry: '/trainer/review-topic?task=review-topic:t1&from=review&view=solution', data: { ...trainer, tasks: [task] }, reviewItems });
 });

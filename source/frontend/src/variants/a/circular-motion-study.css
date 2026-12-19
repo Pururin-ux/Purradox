@@ -1,0 +1,85 @@
+.lesson-figure[data-figure="tangent"] {
+  display:block;
+  max-width:none;
+  padding:14px 0;
+  border-block:1px solid #dfcfdf;
+  border-radius:0;
+  background:transparent;
+}
+.rotation-study {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,234px),1fr));
+  align-items:center;
+  gap:6px clamp(12px,4vw,28px);
+}
+.rotation-disk { display:block; width:min(100%,274px); height:auto; margin-inline:auto; }
+.rotation-system-rim { display:none; }
+.rotation-track { fill:none; stroke:#d2afc6; stroke-width:1.25; stroke-dasharray:2 4; }
+.rotation-hub { fill:#3c2a42; stroke:#f5c382; stroke-width:1.2; }
+.rotation-vector { fill:none; stroke:#ffe5a5; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.rotation-vector-shade { stroke:#302139; stroke-width:5; }
+.rotation-vector.rotation-acceleration { stroke:#a1e8db; }
+.rotation-acceleration line { stroke-dasharray:3.5 3; }
+.rotation-mark { fill:#f4a183; stroke:#352644; stroke-width:1.4; }
+.rotation-controls { color:var(--resume-ink); }
+.rotation-setting {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  column-gap:12px;
+  margin:0 0 16px;
+  font-size:14px;
+  line-height:1.45;
+  color:var(--resume-wine);
+}
+.rotation-setting strong { white-space:nowrap; }
+.rotation-adjustment {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:baseline;
+  column-gap:10px;
+  font-size:15px;
+  line-height:1.35;
+}
+.rotation-adjustment output, .rotation-readouts dd { font-weight:650; font-variant-numeric:tabular-nums; }
+.rotation-adjustment .lesson-reflection-slider { width:100%; }
+.rotation-readouts { display:grid; gap:6px; margin:2px 0 0; font-size:15px; line-height:1.4; }
+.rotation-readouts > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 8px; }
+.rotation-readouts dt { display:flex; align-items:center; gap:8px; }
+.rotation-readouts dt::before {
+  content:"";
+  flex:none;
+  width:21px;
+  border-block-start:3px solid #996123;
+}
+.rotation-readouts > div:last-child dt::before { border-block-start:3px dashed #347972; }
+.rotation-readouts dd { margin:0; white-space:nowrap; }
+.rotation-at-axis { margin:8px 0 0; color:var(--resume-wine); font-size:14px; line-height:1.4; }
+.lesson-figure[data-figure="tangent"] > figcaption { margin-block:10px 0; }
+.rotation-guide { stroke:#fff5da; stroke-width:1.75; fill:none; }
+.rotation-sector { fill:#ffcc84; opacity:.17; }
+.rotation-quarter-arc { stroke:#ffcf80; stroke-width:4; }
+.rotation-quarter-chord { stroke:#9ce7ef; stroke-width:2.4; stroke-dasharray:6 4; }
+.rotation-loupe { fill:#412b46; stroke:#fff7e6; stroke-width:3; }
+.rotation-zero { stroke:#fff8e4; stroke-width:2; }
+.rotation-outer { stroke:#ff9e92; stroke-width:3.4; }
+.rotation-inner { stroke:#265269; stroke-width:3.4; }
+.rotation-label-dot { fill:#9ce7ef; stroke:#253849; stroke-width:1.6; }
+.rotation-paths, .rotation-lengths { margin:8px 14px; }
+.rotation-paths dt::before { width:11px; height:11px; background:#ff9e92; border:1.5px solid #783e46; border-radius:2px; }
+.rotation-paths > div:last-child dt::before { border:1.5px solid #265269; border-radius:50%; background:#9ce7ef; }
+.rotation-lengths > div:last-child dt::before { border-color:#265269; }
+
+@media (forced-colors:active) {
+  .rotation-disk :is(image,.rotation-vector-shade) { display:none; }
+  .rotation-system-rim { display:block; fill:none; stroke:CanvasText; }
+  .rotation-disk :is(.rotation-track,.rotation-vector,.rotation-hub,.rotation-mark,.rotation-label-dot,.rotation-guide,
+    .rotation-outer,.rotation-inner,.rotation-quarter-arc,.rotation-quarter-chord,.rotation-zero) { stroke:CanvasText; }
+  .rotation-hub, .rotation-loupe { fill:Canvas; stroke:CanvasText; }
+  .rotation-mark, .rotation-label-dot { fill:Highlight; }
+  .rotation-study .lesson-reflection-slider > span:first-child { border:1px solid CanvasText; }
+  .rotation-study .lesson-reflection-slider [role="slider"] { border-color:Highlight; }
+  .rotation-study .lesson-reflection-slider [role="slider"]:focus-visible { outline-color:CanvasText; }
+}

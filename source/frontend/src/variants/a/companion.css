@@ -1,0 +1,25 @@
+.hud-quests:has(.quest-companion) { position:relative; overflow:visible; }
+.quest-companion {
+  position:absolute;
+  pointer-events:none;
+  top:-17px;
+  left:50%;
+  translate:-50% 0;
+  width:36px;
+  height:24px;
+  opacity:0;
+}
+.quest-companion img { width:100%; height:auto; user-select:none; display:block; }
+.quest-companion[data-show], .hud-quests:focus-visible .quest-companion { opacity:1; }
+@media (hover:hover) {
+  .hud-quests:hover .quest-companion { opacity:1; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .quest-companion { transition:opacity .18s ease, transform .24s ease; }
+  .hud-quests:not(:focus-visible):not(:hover) .quest-companion:not([data-show]) { transform:translateY(4px); }
+  .reward-card-mascot[data-acting] img { animation:companion-greet 620ms ease-out; }
+}
+@keyframes companion-greet {
+  0%, 100% { transform:none; }
+  46% { transform:translateY(-4px); }
+}

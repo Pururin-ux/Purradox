@@ -49,3 +49,4 @@ test("each optic offers fresh solvable data and both measured rays meet the conj
   assert.equal(readCoordinate("", "y"), null);
   assert.equal(readCoordinate("6", "y"), null);
 });
+

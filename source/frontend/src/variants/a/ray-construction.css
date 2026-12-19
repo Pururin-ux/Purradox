@@ -74,6 +74,7 @@
 .ray-reference-point > circle { fill:transparent; stroke:var(--optics-green); stroke-width:1.9; }
 .ray-board .ray-reference-point text { fill:var(--optics-green); }
 .ray-legend,.ray-point-key { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 17px; color:#574958; font-size:12px; line-height:1.45; }
+.ray-legend { margin-top:6px; }
 .ray-legend span,.ray-reference-note { display:inline-flex; align-items:center; gap:6px; }
 .ray-legend i { width:20px; border-top:2px solid var(--optics-copper); }
 .ray-legend span:nth-child(2) i { border-color:var(--optics-plum); }.ray-legend .ray-reference-key i { border-color:var(--optics-green); }

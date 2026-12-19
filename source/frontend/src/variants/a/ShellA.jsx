@@ -2,8 +2,8 @@ import { memo, useCallback, useContext, useEffect, useRef, useState } from "reac
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, Flame, ScrollText, Volume2, VolumeX, Zap } from "lucide-react";
-import { NAV, practiceReturn } from "@/lib/nav";
+import { AlertCircle, Flame, Gift, ScrollText, Volume2, VolumeX, Zap } from "lucide-react";
+import { BottomNav, TopBar } from "@/navigation/MainNavigation";
 import { toggleMute, useMuted, useSfx } from "@/lib/sound";
 import { levelInfo, msToReset, questView, refreshGame, streakView, useGame, useSaveError } from "@/lib/game";
 import { ProfileA, ProfileLauncher, ProfilePortrait } from "./ProfileA";
@@ -11,6 +11,8 @@ import { formatJoules } from "@/lib/format";
 import { QuestsDrawer } from "./QuestsA";
 import { BrandWordmark } from "./BrandWordmark";
 import { BrandMark } from "./BrandMark";
+import { RewardMoments } from "./RewardMoments";
+import { QuestCompanion } from "./CompanionActing";
 
 export function Sky() {
   return (
@@ -59,14 +61,15 @@ function AnimatedNumber({ value, format }) {
 
 function LevelBadge({ xp, avatar, onClick }) {
   const L = levelInfo(xp);
-  const r = 17;
-  const c = 2 * Math.PI * r;
+  const radius = 22.5;
+  const circumference = 2 * Math.PI * radius;
   return (
     <Button variant="ghost" className="hud-level hud-profile" onClick={onClick} data-testid="hud-user-level" aria-label="Открыть профиль">
       <span className="relative grid h-[42px] w-[42px] flex-none place-items-center">
-        <svg width="42" height="42" viewBox="0 0 42 42" className="lvl-ring" data-testid="hud-xp-progress" aria-label={`Опыт ${L.cur} из ${L.need}`}>
-          <circle cx="21" cy="21" r={r} className="track" />
-          <circle cx="21" cy="21" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - L.pct)} />
+        <svg width="48" height="48" viewBox="0 0 48 48" className="lvl-ring" data-testid="hud-xp-progress" aria-label={`Опыт ${L.cur} из ${L.need}`}>
+          <circle cx="24" cy="24" r={radius} className="track" />
+          <circle cx="24" cy="24" r={radius} className="fill" strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - L.pct)} opacity={L.cur === 0 ? 0 : undefined} />
         </svg>
         <ProfilePortrait id={avatar} /><span className="lvl-num fh">{L.level}</span>
       </span>
@@ -100,14 +103,19 @@ export function Stats({ onQuests, onProfile }) {
 
 const HudControls = memo(function HudControls({ xp, avatar, joules, streak, today, ready, claimed, onProfile, onQuests }) {
   const muted = useMuted();
+  const { pathname } = useLocation();
+  const questStatus = ready > 0
+    ? ready === 1 ? "доступна 1 награда" : `доступны ${ready} награды`
+    : `получено ${claimed} из 3 наград`;
   return (
     <div className="hud-stats flex flex-1 items-center justify-between gap-1.5 sm:flex-none sm:justify-end md:gap-2">
       <LevelBadge xp={xp} avatar={avatar} onClick={onProfile} />
       <span className="a-stat c-lamp" data-testid="hud-joules-balance"><Zap size={14} /><AnimatedNumber value={joules} format={formatJoules} /></span>
       <span className={`a-stat streak ${today ? "is-hot" : ""}`} data-testid="hud-streak-count"><Flame size={14} />{streak}</span>
-      <Button type="button" variant="ghost" className="a-iconbtn hud-quests" onClick={onQuests}
-        aria-label="Квесты дня" data-ready={ready > 0 || undefined} data-testid="hud-quests-button">
-        <ScrollText aria-hidden="true" />
+      <Button type="button" variant="ghost" className="a-iconbtn hud-quests" onClick={onQuests} disabled={!onQuests}
+        aria-label={`Квесты дня, ${questStatus}`} data-ready={ready > 0 || undefined} data-testid="hud-quests-button">
+        {onQuests && !pathname.startsWith("/ct") && <QuestCompanion ready={ready > 0} />}
+        {ready > 0 ? <Gift aria-hidden="true" /> : <ScrollText aria-hidden="true" />}
         <span className="hud-quest-count" data-testid="hud-quests-count">{ready > 0 ? ready : `${claimed}/3`}</span>
       </Button>
       <Button type="button" variant="ghost" className="a-iconbtn" onClick={toggleMute} aria-label={muted ? "Включить звук" : "Выключить звук"} data-testid="hud-sound-toggle">
@@ -117,68 +125,7 @@ const HudControls = memo(function HudControls({ xp, avatar, joules, streak, toda
   );
 });
 
-// Router path matching does not distinguish the two /shop query destinations.
-// Keep its pathname behavior and choose the current tab before styling/ARIA.
-function destinationSelected(item, search) {
-  if (item.id !== "shop" && item.id !== "collection") return true;
-  const collection = new URLSearchParams(search).get("tab") === "collection";
-  return item.id === "collection" ? collection : !collection;
-}
-
-function navSelected(item, pathname, search) {
-  if (item.id === "textbook") return pathname === "/learn" || pathname.startsWith("/lesson/");
-  if (item.id === "trainer") return pathname === "/practice" || pathname.startsWith("/trainer/");
-  if (item.id === "ct-demo") return pathname === "/ct" || pathname.startsWith("/ct/");
-  return pathname === item.to.split("?")[0] && destinationSelected(item, search);
-}
-
-function navTo(item, location) {
-  return item.id === "trainer" && location.pathname.startsWith("/trainer/") ? practiceReturn(location) : item.to;
-}
-
-const TopBar = memo(function TopBar({ onQuests, onProfile }) {
-  const play = useSfx();
-  const location = useLocation();
-  const { search, pathname } = location;
-  return (
-    <header className="a-top">
-      <div className="topbar-inner">
-        <Logo />
-        <nav className="desktop-nav" aria-label="Основная навигация">
-          {NAV.map((n) => (
-            <Link key={n.id} to={navTo(n, location)} aria-current={navSelected(n, pathname, search) ? "page" : undefined} onClick={() => play("tap")} className={"a-navlink " + (navSelected(n, pathname, search) ? "active" : "")} data-testid={`nav-${n.id}-btn`}>
-              <n.icon size={16} />
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <Stats onQuests={onQuests} onProfile={onProfile} />
-      </div>
-    </header>
-  );
-});
-
-function BottomNav() {
-  const play = useSfx();
-  const g = useGame();
-  const location = useLocation();
-  const { search, pathname } = location;
-  return (
-    <nav className="a-bottom mobile-nav" aria-label="Основная навигация">
-      {NAV.filter((n) => n.mobile).map((n) => (
-        <Link key={n.id} to={navTo(n, location)} aria-current={(n.id === "shop" ? pathname === "/shop" : navSelected(n, pathname, search)) ? "page" : undefined} onClick={() => play("tap")} className={"a-tab " + ((n.id === "shop" ? pathname === "/shop" : navSelected(n, pathname, search)) ? "active" : "")} data-testid={`tab-${n.id}-btn`}>
-          <span className="relative">
-            <n.icon size={21} aria-hidden="true" />
-            {n.id === "shop" && g.capsules > 0 && <span className="tab-dot" />}
-          </span>
-          {n.mobileLabel ?? n.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export function ShellA({ children, bare = false, profileOpen: initialProfileOpen = false, mainClassName = "" }) {
+export function ShellA({ children, bare = false, loadingRoute = false, profileOpen: initialProfileOpen = false, mainClassName = "" }) {
   const [quests, setQuests] = useState(false);
   const [profileOpen, setProfileOpen] = useState(Boolean(initialProfileOpen));
   // Шапка открывает профиль поверх текущей страницы и меняет адрес на /profile,
@@ -207,12 +154,16 @@ export function ShellA({ children, bare = false, profileOpen: initialProfileOpen
   return (
     <div className="relative min-h-screen">
       <Sky />
-      {!bare && <TopBar onProfile={openProfile} onQuests={openQuests} />}
+      {!bare && <TopBar logo={<Logo />}>
+        <Stats onProfile={openProfile} onQuests={loadingRoute ? undefined : openQuests} />
+      </TopBar>}
       {saveError && <Alert className="study-save-alert" data-testid="progress-save-error"><AlertCircle aria-hidden="true" /><AlertTitle>Проблема с сохранением</AlertTitle><AlertDescription>{saveError}</AlertDescription></Alert>}
       <main id="main-content" tabIndex={-1} className={`relative z-10 ${bare ? "" : "pb-28 lg:pb-16"} ${mainClassName}`}>{children}</main>
       {!bare && <BottomNav />}
       <QuestsDrawer open={quests} onClose={() => setQuests(false)} returnFocusRef={questsTriggerRef} />
       {profileOpen && <ProfileA open onOpenChange={setProfile} />}
+      {/* Один слой наград на маршрут: оболочка есть и у урока, и у экзамена. */}
+      <RewardMoments />
     </div>
   );
 }

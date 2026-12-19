@@ -23,8 +23,7 @@ const poses = {
 
 // The same pair can both celebrate and think. Previous failures come from
 // actual checks in this route, including a restored wrong result on retry.
-export function reactionForAnswer(correct, previousFailures = 0) {
-  return poses[correct
-    ? previousFailures > 0 ? "cat-blink" : "girl-win"
-    : previousFailures > 0 ? "cat-curious" : "girl-focus"];
+export function reactionForAnswer(correct, previousFailures = 0, usedHelp = false) {
+  if (correct) return poses[usedHelp || previousFailures > 0 ? "cat-blink" : "girl-win"];
+  return poses[previousFailures > 0 ? "cat-curious" : "girl-focus"];
 }

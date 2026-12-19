@@ -1,0 +1,50 @@
+.lesson-figure:is([data-figure="dew-point"], [data-figure="cooling-jar"]) { display:block; max-width:560px; padding:14px; }
+.lesson-figure:is([data-figure="dew-point"], [data-figure="cooling-jar"]) figcaption { margin-top:.75em; }
+.humidity-jar-art { display:block; width:100%; max-width:420px; margin:0 auto .3em; }
+.humidity-vapor-dot { fill:#694f79; }
+.humidity-condensation { fill:#87bbca; stroke:#2b6578; stroke-width:1.25; vector-effect:non-scaling-stroke; }
+.humidity-jar .humidity-jar-control { grid-template-columns:minmax(0,1fr) auto; padding:0; }
+.humidity-jar-control > span:first-child { overflow-wrap:anywhere; }
+.humidity-jar-control output { min-inline-size:5ch; text-align:end; }
+.humidity-reading {
+  display:grid;
+  gap:.42em;
+  margin-top:.5em;
+  color:var(--resume-ink);
+  line-height:1.35;
+}
+.humidity-reading > p { margin:0; }
+.humidity-percent { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .42em; }
+.humidity-percent strong { min-inline-size:5.5ch; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dew-point-plot {
+  --dew-axis:#594964;
+  --dew-curve:#346f71;
+  --dew-cooling:#946031;
+  --dew-marker:#69467e;
+  --dew-paper:#fbf6ec;
+  color:var(--resume-ink);
+  font-size:.9rem;
+  line-height:1.35;
+}
+.dew-plot-area { position:relative; margin-block:.25em 0; }
+.dew-plot-area svg { display:block; width:100%; height:clamp(115px, 37vw, 165px); overflow:visible; }
+.dew-plot-area :is(path,line) { vector-effect:non-scaling-stroke; }
+.dew-saturation { fill:none; stroke:var(--dew-curve); stroke-width:2.8; stroke-linecap:round; }
+.dew-guide { fill:none; stroke:var(--dew-axis); stroke-dasharray:4 4; }
+.dew-marker {
+  position:absolute; top:59.06%; left:42.77%; width:10px; height:10px;
+  transform:translate(-50%,-50%); border:2px solid var(--dew-marker); border-radius:50%; background:var(--dew-paper);
+}
+.dew-temperature-axis { display:grid; grid-template-columns:85.54% 1fr; row-gap:.15em; }
+.dew-temperature-axis span:first-child { justify-self:center; }
+.dew-temperature-axis span:last-child { grid-column:1/-1; justify-self:end; }
+.dew-key { display:flex; flex-wrap:wrap; gap:.3em 1.05em; padding:0; margin:.5em 0 0; list-style:none; }
+.dew-key li { display:flex; align-items:center; gap:.42em; }
+.dew-key li::before { content:""; display:block; flex:none; width:1.1em; border-top:3px solid var(--dew-curve); }
+.dew-key li + li::before { border-top:1px dashed var(--dew-cooling); }
+@media (forced-colors:active) {
+  .dew-point-plot { --dew-axis:CanvasText; --dew-curve:CanvasText; --dew-cooling:CanvasText; --dew-marker:CanvasText; --dew-paper:Canvas; }
+  .dew-key li + li::before { border-top-style:dashed; }
+  .humidity-vapor-dot { fill:#3f3152; stroke:#fff; stroke-width:.7; }
+  .humidity-condensation { fill:#fff; stroke:#13536c; stroke-width:1.5; }
+}

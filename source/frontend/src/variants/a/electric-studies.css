@@ -1,0 +1,74 @@
+:is(.electric-diagram,.electrostatic-probe,.coulomb-pair,.point-field,.polarized-paper) {
+  --electric-ink:#493950;
+  --electric-sum:#744c91;
+  --electric-force:#8a5325;
+  --electric-field:#2f6665;
+  --electric-guide:#8e7e96;
+  --electric-warm:#f6d7ad;
+  --electric-cool:#d5e4f7;
+  --electric-area:#edf3f5;
+  --electric-paper:#fff8ec;
+}
+.electric-diagram {
+  display:block;
+  width:100%;
+  max-width:350px;
+  margin-inline:auto;
+  fill:var(--electric-ink);
+  font-size:21px;
+  font-variant-numeric:tabular-nums;
+}
+.electric-balance { max-width:300px; font-size:20px; }
+.trainer-task-figure .electric-field-sum { max-width:220px; font-size:17px; }
+.electric-sign { fill:var(--electric-ink); font-size:23px; font-weight:700; }
+.electric-area { fill:var(--electric-area); stroke:var(--electric-guide); stroke-width:1; }
+.electric-charge { stroke:var(--electric-ink); stroke-width:1.4; }
+.electric-charge-warm { fill:var(--electric-warm); }
+.electric-charge-cool { fill:var(--electric-cool); }
+.electric-guide { fill:none; stroke:var(--electric-guide); stroke-width:1.35; stroke-dasharray:4 4; }
+.electric-dimension { fill:none; stroke:var(--electric-guide); stroke-width:1.35; }
+.polarized-balloon-sign { fill:#fff7e5; font-size:24px; font-weight:700; }
+.electric-paper-sheet { fill:var(--electric-paper); stroke:var(--electric-force); stroke-width:2; }
+.electric-dipoles .electric-sign { font-size:18px; }
+.point-field > p, .polarized-paper-labels {
+  margin:.2em 0 0;
+  text-align:center;
+  color:var(--resume-ink);
+  font-size:15px;
+  line-height:1.35;
+}
+.polarized-paper-labels { display:grid; grid-template-columns:40% 60%; }
+
+.lesson-figure[data-figure="coulomb-forces"] {
+  display:block;
+  max-width:760px;
+}
+.coulomb-pair {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  gap:12px 23px;
+}
+.coulomb-pair .lesson-figure-svg { max-width:390px; margin-inline:auto; }
+.coulomb-stage { align-self:center; min-width:0; }
+.coulomb-reference { fill:var(--electric-ink); font-size:17px; }
+.coulomb-stage .electric-dimension-reading { margin:0; text-align:center; font-size:15px; font-variant-numeric:tabular-nums; }
+.coulomb-pair + figcaption { margin-top:12px; }
+
+@media (min-width:725px) {
+  .coulomb-pair { grid-template-columns:minmax(0,1.25fr) minmax(188px,1fr); align-items:center; }
+}
+@media (forced-colors:active) {
+  :is(.electric-diagram,.electrostatic-probe,.coulomb-pair,.point-field,.polarized-paper) {
+    --electric-ink:CanvasText;
+    --electric-sum:CanvasText;
+    --electric-force:CanvasText;
+    --electric-field:CanvasText;
+    --electric-guide:CanvasText;
+    --electric-warm:Canvas;
+    --electric-cool:Canvas;
+    --electric-area:Canvas;
+    --electric-paper:Canvas;
+  }
+  .polarized-balloon-sign { forced-color-adjust:none; }
+}

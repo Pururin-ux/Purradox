@@ -4,7 +4,7 @@ Purradox — учебник и тренажёр по физике для ЦТ. R
 
 ## Где работать
 
-Этот репозиторий объединяет рабочую версию `purradox-repair` и отдельную копию для GitHub. Последующие правки делай здесь. Старая рабочая копия служит источником истории и исходников арта.
+В GitHub хранится версия для публикации. Перед переносом изменений из отдельной рабочей копии сверь исходники и версии зависимостей. Рабочие материалы и локальные настройки остаются за пределами репозитория.
 
 По умолчанию сайт открывается на `127.0.0.1:4184`, API — на `127.0.0.1:4183`. Перед проверкой сверь корень Git и адрес. Заголовок `X-Purradox-Checkout` помогает отличить серверы разных копий. Локальные правки видны в `git status --short`. [Запуск](LOCAL_RUN.md) · [Проверка рабочей копии при запуске](local/dev.cjs)
 
@@ -18,7 +18,7 @@ Purradox — учебник и тренажёр по физике для ЦТ. R
 | Бланк, таймер и отчёты ЦТ | [exams.py](source/backend/exams.py), [CtA](source/frontend/src/variants/a/CtA.jsx), [useCtExam](source/frontend/src/components/shared/useCtExam.js), [ctDraft](source/frontend/src/lib/ctDraft.js) | В зависимости от правки проверить сдачу, повторное открытие и сохранение таймера. [Проверка восстановления](checks/ct-resume.cjs) |
 | Сохранения, награды и перенос профиля | [progressStorage](source/frontend/src/lib/progressStorage.js), [draftStore](source/frontend/src/lib/draftStore.js), [game](source/frontend/src/lib/game.js), [profileTransfer](source/frontend/src/lib/profileTransfer.js) | Воспроизвести конкретный отказ записи, старое сохранение или две вкладки в тестовом профиле. [Проверка переноса](checks/profile-transfer.cjs) |
 | Магазин и коллекция | [ShopA](source/frontend/src/variants/a/ShopA.jsx), [каталог предметов](source/frontend/src/lib/artifacts.js), [game](source/frontend/src/lib/game.js) | Проверить покупку или капсулу в отдельном профиле и обновить страницу. |
-| Общая оболочка и маршруты | [VariantA](source/frontend/src/variants/a/VariantA.jsx), [ShellA](source/frontend/src/variants/a/ShellA.jsx), [общие компоненты](source/frontend/src/components/ui/) | Открыть экран по прямой ссылке и из навигации. Для профиля проверить возврат фокуса и состояние страницы под окном. |
+| Общая оболочка и маршруты | [Маршруты](source/frontend/src/app/AppRoutes.jsx), [главное меню](source/frontend/src/navigation/MainNavigation.jsx), [разделы](source/frontend/src/navigation/destinations.js), [оболочка](source/frontend/src/variants/a/ShellA.jsx) | Открыть экран по прямой ссылке и из навигации. Для профиля проверить возврат фокуса и состояние страницы под окном. |
 | Сборка и публикация | [Инструкция размещения](source/README.md), [GitHub Actions](.github/workflows/ci.yml) | Проверить сборку или контракт API, затронутый изменением. Для сравнения пакетов использовать одинаковые версии Node и параметры сборки. |
 
 ## Передача работы

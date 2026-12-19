@@ -1,6 +1,6 @@
 # Запуск локальной версии
 
-Для ветки `codex/purradox-repair` рабочая папка находится в `C:\Users\lalad\.codex\worktrees\purradox-repair\physicslab-emergent`.
+Команды выполняются из корня репозитория Purradox.
 
 Открой [Purradox](http://127.0.0.1:4184/). После перезагрузки Windows запусти из корня этой рабочей папки команду ниже.
 

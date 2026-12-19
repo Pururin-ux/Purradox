@@ -28,10 +28,12 @@ async function fixture(route,run,{bare=false}={}){
     const file=[input,input+'.jsx',input+'.js'].find(file=>fs.existsSync(file));assert.ok(file,'module '+input);
     if(modules.has(file))return modules.get(file).exports;
     const module={exports:{}};modules.set(file,module);
+    if(file.endsWith('.css'))return {};
     const code=transformSync(fs.readFileSync(file,'utf8'),{filename:file,babelrc:false,configFile:false,presets:[[req.resolve('@babel/preset-react'),{runtime:'automatic'}]],plugins:[req.resolve('@babel/plugin-transform-modules-commonjs')]}).code;
     function resolve(name){
       if(name==='@/lib/sound')return {useSfx:()=>silent,haptic:silent,useMuted:()=>true,toggleMute:silent};
       if(name==='@/lib/hooks')return {LESSON_SLUG:slug,useCatalog:()=>({data:catalog})};
+      if(name.endsWith('.css'))return {};
       if(name==='framer-motion')return {motion,AnimatePresence:({children})=>children,useReducedMotion:()=>true,useSpring:()=>React.useMemo(()=>({set:silent}),[]),useMotionValueEvent:silent};
       return name.startsWith('@/')?sourceModule(path.join(frontend,'src',name.slice(2))):name.startsWith('.')?sourceModule(path.resolve(path.dirname(file),name)):req(name);
     }
@@ -51,17 +53,7 @@ async function fixture(route,run,{bare=false}={}){
       React.createElement(Route,{path:'*',element:React.createElement(ShellA,{bare},React.createElement('h1',null,'Проверка маршрута'))})
     )))));await flush();
     await run({byId,fx,raw:()=>data.get(KEY),read:()=>JSON.parse(data.get(KEY)),get writes(){return writes;},get location(){return location;},
-      async click(id) {
-        const node = byId(id);
-        assert.ok(node, 'control ' + id);
-        await act(() => {
-          if (node.getAttribute('role') === 'tab') {
-            node.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, button: 0 }));
-          }
-          node.click();
-        });
-        await flush();
-      },
+      async click(id){const node=byId(id);assert.ok(node,'control '+id);await act(()=>node.click());await flush();},
       async history(delta){await act(()=>navigate(delta));await flush();}
     });
   }finally{await act(()=>root.unmount());await new Promise(resolve=>setTimeout(resolve,0));}
@@ -69,19 +61,17 @@ async function fixture(route,run,{bare=false}={}){
 
 function selected(h,id){
   for(const prefix of ['nav','tab']){
-    const surfaceId = prefix === 'tab' && id === 'collection' ? 'shop' : id;
-    const node=h.byId(prefix+'-'+surfaceId+'-btn');assert.ok(node,'destination '+id);
+    const node=h.byId(prefix+'-'+id+'-btn');assert.ok(node,'destination '+id);
     assert.equal(node.getAttribute('aria-current'),'page');assert.ok(node.classList.contains('active'));
     const nav=node.closest('nav');assert.equal(nav.querySelectorAll('[aria-current="page"]').length,1);
     assert.equal(nav.querySelectorAll('a.active').length,1);
   }
 }
 
-test('direct collection entry selects Collection on desktop and Shop on mobile',async()=>{
+test('direct collection entry has a distinct main destination in both navigation surfaces',async()=>{
   await fixture('/shop?tab=collection',async h=>{
-    const destinations = selector => [...document.querySelectorAll(selector + ' a')].map(link => link.getAttribute('href'));
-    assert.deepEqual(destinations('.desktop-nav'), ['/learn','/practice','/review','/shop','/shop?tab=collection','/ct']);
-    assert.deepEqual(destinations('.mobile-nav'), ['/learn','/practice','/review','/shop','/ct']);
+    const expected=['/learn','/practice','/review','/shop','/shop?tab=collection','/ct'];
+    for(const nav of document.querySelectorAll('nav[aria-label="Основная навигация"]'))assert.deepEqual([...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')),expected);
     selected(h,'collection');assert.equal(h.byId('shop-tab-collection').getAttribute('aria-selected'),'true');
     assert.notEqual(h.byId('nav-shop-btn').getAttribute('aria-current'),'page');assert.equal(h.writes,0);
   });
@@ -98,13 +88,22 @@ test('shop and collection clicks plus history preserve tab, unique current state
   });
 });
 
-test('short mobile labels retain full destination names and do not change progress when followed',async()=>{
+test('mobile link names include the visible labels and following them preserves progress',async()=>{
   await fixture('/shop',async h=>{
     const original=h.raw();
-    assert.equal(h.byId('tab-collection-btn'), null);
-    assert.equal(h.byId('tab-shop-btn').textContent,'Магазин');
-    assert.equal(h.byId('tab-textbook-btn').textContent,'Уроки');assert.equal(h.byId('tab-trainer-btn').textContent,'Задачи');
-    await h.click('shop-tab-collection');selected(h,'collection');
+    for (const [id, label, name] of [
+      ['textbook', 'Уроки', 'Уроки (Учебник)'],
+      ['trainer', 'Задачи', 'Задачи (Тренажёр)'],
+      ['review', 'Повтор', 'Повторение'],
+      ['shop', 'Магазин', 'Магазин'],
+      ['collection', 'Полка', 'Полка (Коллекция)'],
+      ['ct-demo', 'ЦТ', 'ЦТ'],
+    ]) {
+      const link = h.byId(`tab-${id}-btn`);
+      assert.equal(link.textContent, label);
+      assert.equal(link.getAttribute('aria-label'), name);
+    }
+    await h.click('tab-collection-btn');selected(h,'collection');
     await h.click('tab-trainer-btn');selected(h,'trainer');assert.equal(h.location.pathname,'/practice');
     assert.equal(h.raw(),original);assert.equal(h.writes,0);assert.equal(h.fx.length,0);
   });
@@ -118,4 +117,30 @@ for(const [route,wanted]of [['/shop?tab=unknown','shop'],['/shop?tab=collection&
 
 test('a bare exam shell keeps navigation and HUD absent',async()=>{
   await fixture('/ct',async h=>{assert.equal(document.querySelector('header'),null);assert.equal(document.querySelector('nav'),null);assert.equal(h.byId('hud-quests-button'),null);assert.equal(h.writes,0);},{bare:true});
+});
+
+for (const [route, destination] of [
+  ['/lesson/zakony-nyutona-i-plotnost?block=push', 'textbook'],
+  ['/trainer/tyagotenie-ves-i-nevesomost?task=t1', 'trainer'],
+  ['/ct/variant/01?report=previous', 'ct-demo'],
+]) {
+  test('both menus keep the parent section active for ' + route, async () => {
+    await fixture(route, async h => selected(h, destination));
+  });
+}
+
+test('both trainer links restore the catalog filter and section from history', async () => {
+  const catalog = { pathname: '/practice', search: '?section=mechanics', hash: '#course-mechanics' };
+  const entry = { pathname: '/trainer/' + slug, state: { catalog } };
+  await fixture(entry, async h => {
+    for (const id of ['nav-trainer-btn', 'tab-trainer-btn']) {
+      assert.equal(h.byId(id).getAttribute('href'), '/practice?section=mechanics#course-mechanics');
+    }
+    await h.click('tab-trainer-btn');
+    assert.equal(h.location.pathname, catalog.pathname);
+    assert.equal(h.location.search, catalog.search);
+    assert.equal(h.location.hash, catalog.hash);
+    selected(h, 'trainer');
+    assert.equal(h.writes, 0);
+  });
 });

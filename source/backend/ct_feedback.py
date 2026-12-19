@@ -340,6 +340,16 @@ from exams import EXAMS
 FORMS["04"] = {task["id"]: tuple(task["review"]) for task in EXAMS["04"]["tasks"]}
 
 
+def choice_note(options, given, notes):
+    chosen = given if isinstance(given, list) else [given]
+    for index in chosen:
+        if type(index) is int and 1 <= index <= len(options):
+            note = notes.get(options[index - 1])
+            if note:
+                return note
+    return None
+
+
 def feedback_for(form, task, given, correct):
     row = FORMS.get(form, {}).get(task["id"])
     if not row:
@@ -360,10 +370,5 @@ def feedback_for(form, task, given, correct):
         except ValueError:
             pass
     if notes and task["kind"] != "number":
-        chosen = given if isinstance(given, list) else [given]
-        for index in chosen:
-            if type(index) is int and 1 <= index <= len(task["options"]):
-                note = notes.get(task["options"][index - 1])
-                if note:
-                    break
+        note = choice_note(task["options"], given, notes)
     return {**guide, "note": note or prompt}

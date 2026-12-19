@@ -1,0 +1,95 @@
+.lesson-figure:is([data-figure="interference-phase"],[data-figure="slit-width"]) {
+  grid-template-columns:minmax(0,1fr);
+  max-width:620px;
+  gap:12px;
+  padding:0;
+}
+
+.interference-comparison, .slit-experiment {
+  display:grid;
+  gap:12px;
+  min-width:0;
+  color:var(--resume-ink);
+}
+
+.interference-reading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(82px,24%);
+  align-items:center;
+  gap:clamp(8px,2.4vw,24px);
+  padding:12px;
+  border-radius:var(--r-3);
+  background:#f4ecf3;
+}
+
+.interference-traces { min-width:0; }
+.interference-trace { color:#674785; font-size:14px; font-weight:590; }
+.interference-trace[data-wave="second"] { color:#31686a; }
+.interference-trace[data-wave="sum"] { color:#8a4d24; }
+.interference-trace svg { width:100%; height:clamp(26px,5vw,45px); display:block; overflow:visible; }
+.interference-trace polyline {
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+}
+.interference-baseline, .interference-instant {
+  fill:none;
+  stroke:#a78fac;
+  stroke-dasharray:3 5;
+  stroke-width:1;
+  vector-effect:non-scaling-stroke;
+}
+.interference-instant { stroke:#a76646; stroke-dasharray:2 4; }
+.interference-time { display:block; margin-inline-end:4px; color:#604a6b; text-align:end; font-size:14px; }
+.interference-screen { display:grid; justify-items:center; gap:6px; color:#604a6b; text-align:center; font-size:14px; }
+.interference-screen-patch { position:relative; width:100%; max-width:120px; aspect-ratio:1.2; border-radius:var(--r-2); background:#302443; }
+.interference-screen-patch::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:radial-gradient(ellipse at center,#fff1c2 8%,#f7c46e 22%,#c8765a 46%,transparent 74%);
+  transition:opacity .18s ease;
+}
+.interference-screen-patch[data-cancelled="true"]::after { opacity:0; }
+
+.slit-screen, .slit-plot { display:grid; gap:2px; min-width:0; font-size:14px; }
+.slit-screen { gap:8px; padding:6px 4px 8px; }
+.slit-screen > span, .slit-plot > span:first-child { padding-inline:4px; color:#604a6b; font-weight:620; }
+.slit-plot svg { width:100%; height:auto; display:block; }
+.slit-light-strip { position:relative; margin-inline:10.47%; aspect-ratio:7.26; border-radius:7px; background-color:#271f35; }
+.slit-screen-edge { position:absolute; bottom:-3px; width:1.5px; height:6px; background:#a3633b; transform:translateX(-50%); }
+.slit-plot { padding:10px 4px 8px; border-radius:var(--r-2); background:#f2eaf4; }
+.slit-plot-fill { fill:#ddd1eb; }
+.slit-plot-baseline { fill:none; stroke:#9174a2; stroke-width:1; vector-effect:non-scaling-stroke; }
+.slit-plot-curve { fill:none; stroke:#6c4991; stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.slit-plot-edge { fill:none; stroke:#a3633b; stroke-dasharray:4 4; stroke-width:1.2; vector-effect:non-scaling-stroke; }
+.slit-minimum { fill:#a3633b; }
+.slit-scale {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  padding-inline:7.65%;
+  color:#644d70;
+  text-align:center;
+  font-weight:560;
+  font-variant-numeric:tabular-nums;
+}
+.slit-axis-label { text-align:end; margin-inline-end:4px; color:#604a6b; }
+.slit-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:8px; color:#645073; font-size:14px; align-items:baseline; }
+.slit-controls output { font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.slit-width-slider { grid-column:1/-1; min-height:44px; margin-inline:4px; width:calc(100% - 8px); }
+.slit-width-slider [role="slider"] { width:22px; height:22px; }
+.slit-width-slider [role="slider"]:focus-visible { outline:2px solid #8d65a7; outline-offset:3px; box-shadow:none; }
+.wave-reading { margin:0; color:#614577; font-size:16px; line-height:1.45; }
+.wave-reading strong { font-weight:680; white-space:nowrap; }
+
+@media(max-width:360px) {
+  .interference-reading { grid-template-columns:minmax(0,1fr); }
+  .interference-screen { grid-template-columns:68px minmax(0,1fr); justify-items:start; align-items:center; text-align:left; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .interference-screen-patch::after { transition:none; }
+}

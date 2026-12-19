@@ -1,0 +1,46 @@
+/* Термины в уроках, задачах и разборе доступны при прямом входе на любую страницу. */
+.lesson-term { font-weight:700; color:var(--resume-wine); }
+.lesson-term-button { display:inline; height:auto; white-space:normal; font:inherit; font-weight:550; color:var(--resume-wine); background:none; border:0; text-decoration:underline dotted currentColor; text-underline-offset:4px; text-decoration-thickness:1.5px; padding:0; cursor:pointer; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone; transition:outline-color .15s; outline:1.5px solid transparent; outline-offset:2px; }
+.lesson-term-button:hover, .lesson-term-button:is(:active,[data-touch-pressed]) { background:none; color:var(--resume-wine); outline-color:currentColor; }
+.lesson-term-button:focus-visible { outline:2px solid var(--resume-wine); outline-offset:2px; border-radius:3px; }
+.lesson-term-overlay { position:fixed; inset:0; z-index:60; background:rgba(40,28,40,.38); backdrop-filter:blur(3px); }
+.lesson-term-dialog {
+  position:fixed;
+  left:50%;
+  top:50%;
+  z-index:61;
+  transform:translate(-50%,-50%);
+  display:flex;
+  flex-direction:column;
+  width:min(92vw,400px);
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:26px 26px 22px;
+  border:1px solid #f0e2e0;
+  border-radius:var(--r-3);
+  background:radial-gradient(420px 180px at 100% 0,rgba(237,196,124,.18),transparent 65%),#fffdfb;
+  color:#3f2f3d;
+  box-shadow:var(--shadow-3);
+  animation:lesson-pop .22s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes lesson-pop { from { opacity:0; transform:translate(-50%,-46%) scale(.96); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+.lesson-term-title { flex:none; margin:0 0 10px; padding-bottom:10px; border-bottom:2px dashed #ead9de; font-size:19px; font-weight:750; letter-spacing:-.01em; color:var(--resume-wine); }
+.lesson-term-definition { min-height:min(3.2em,80px); overflow:auto; overscroll-behavior:contain; margin:14px 0 20px; font-size:16px; line-height:1.6; }
+.lesson-term-definition:focus-visible { outline:2px solid var(--resume-wine); outline-offset:3px; border-radius:3px; }
+.lesson-term-close { display:inline-flex; flex:none; align-self:flex-start; align-items:center; justify-content:center; min-height:44px; padding:0 24px; border:0; border-radius:999px; background:linear-gradient(145deg,var(--resume-wine),#b45a7d); color:#fff; font:inherit; font-weight:700; line-height:1; text-align:center; cursor:pointer; box-shadow:var(--shadow-2); transition:transform .15s,box-shadow .2s; }
+.lesson-term-close:hover { transform:translateY(-1px); box-shadow:var(--shadow-lift); }
+.lesson-term-close:is(:active,[data-touch-pressed]) { transform:translateY(1px); box-shadow:var(--shadow-1), var(--shadow-press); }
+.lesson-term-close:active { transform:translateY(1px); }
+.lesson-term-close:focus-visible { outline:2px solid var(--resume-wine); outline-offset:3px; }
+@media (max-height:480px) {
+  .lesson-term-dialog { padding:16px 18px; }
+  .lesson-term-title { margin-bottom:6px; padding-bottom:6px; }
+  .lesson-term-definition { margin:6px 0 10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .lesson-term-dialog { animation:none; }
+  .lesson-term-button, .lesson-term-close { transition:none; }
+  .lesson-term-close:is(:active,[data-touch-pressed]) { transform:none; }
+}

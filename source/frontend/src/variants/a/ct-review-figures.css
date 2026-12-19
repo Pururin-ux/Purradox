@@ -1,0 +1,2 @@
+/* Схемы разбора ЦТ. Палитра, штрихи и подписи приходят из набора src/lessons/kit. */
+.ct-rail-heated { filter:sepia(.25) saturate(1.22); }

@@ -1,0 +1,39 @@
+/* Формула-закон в карточке урока: один тонкий контур и акцент на начальном крае.
+   Название набрано шрифтом заголовков урока, подписи капсом нет. */
+.law-formula {
+  --law-bg:#f7f1fb;
+  --law-line:#dccdea;
+  --law-accent:#77519a;
+  --law-ink:#45334f;
+  --law-muted:#6b5574;
+  --law-math:#5a3d73;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:14px;
+  max-width:68ch; margin-top:16px; padding:18px 20px 18px 22px;
+  border:1px solid var(--law-line); border-inline-start:3px solid var(--law-accent); border-radius:var(--r-2);
+  background:var(--law-bg); color:var(--law-ink);
+}
+.law-formula-name {
+  margin:0; font-family:"Literata",Georgia,serif; font-size:clamp(18px,2.1vw,20px);
+  font-weight:600; line-height:1.3; letter-spacing:-.01em; text-wrap:balance;
+}
+.law-formula > .math-equations { width:100%; min-width:0; margin:2px 0; color:var(--law-math); font-size:clamp(21px,2.6vw,25px); }
+.law-formula .katex-display { margin:0; }
+.law-formula-read { margin:-4px 0 0; color:var(--law-muted); font-size:16px; line-height:1.55; text-align:center; text-wrap:balance; }
+.law-formula-legend { display:grid; margin:0; padding-top:10px; border-top:1px solid var(--law-line); }
+/* Если единица не помещается справа от объяснения, переносим её целиком под текст. */
+.law-formula-legend > div {
+  display:grid; grid-template-columns:minmax(3em,max-content) minmax(0,1fr);
+  align-items:baseline; column-gap:14px; padding:5px 0; font-size:16px; line-height:1.5;
+}
+.law-formula-legend dt { color:var(--law-math); font-size:18px; white-space:nowrap; }
+.law-formula-legend dd {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; min-width:0; margin:0;
+}
+.law-formula-legend dd > :first-child { flex:1 1 10em; min-width:0; overflow-wrap:anywhere; }
+.law-formula-unit { color:var(--law-muted); font-size:15px; overflow-wrap:anywhere; }
+.law-formula-when { margin:0; padding-top:12px; border-top:1px solid var(--law-line); color:var(--law-muted); font-size:15px; line-height:1.55; }
+.law-formula-when strong { color:var(--law-ink); font-weight:600; }
+@media (max-width:740px) {
+  .law-formula { gap:12px; padding:15px 15px 15px 16px; }
+  .law-formula-legend > div { column-gap:11px; font-size:15px; }
+}

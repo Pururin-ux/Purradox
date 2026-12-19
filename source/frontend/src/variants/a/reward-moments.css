@@ -1,0 +1,107 @@
+/* Отклик на награды. Штрих — чип у места действия, карточка — спокойное сообщение с персонажем.
+   Слой лежит в body поверх окон, поэтому значения палитры повторены с запасным цветом. */
+.reward-layer {
+  --reward-paper:var(--graphic-paper,#fffcfa);
+  --reward-ink:#45334f;
+  --reward-muted:#765f7d;
+  --reward-plum:#77519a;
+  --reward-soft:#eee4f5;
+  --reward-warm-start:#ffdf9f;
+  --reward-warm-end:#ffc983;
+  --reward-warm-ink:#553850;
+  position:fixed; top:0; left:0; z-index:90; width:0; height:0;
+  color:var(--reward-ink); font-family:"Onest",sans-serif; font-synthesis:none; pointer-events:none;
+}
+.reward-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+/* L2: карточка. Бумага, один тёплый отсвет за персонажем. */
+.reward-card {
+  position:fixed; right:24px; box-sizing:border-box; width:min(416px,calc(100vw - 32px));
+  display:grid; grid-template-columns:84px minmax(0,1fr); align-items:center; column-gap:12px;
+  padding:14px 16px 14px 12px; border-radius:var(--r-3); background:var(--reward-paper);
+  box-shadow:var(--shadow-2), 0 0 0 1px rgba(119,81,154,.08); pointer-events:auto;
+}
+.reward-card:not([data-placed]) { visibility:hidden; }
+.reward-card[data-slot="bottom"] { bottom:calc(max(var(--reward-bottom,0px), env(safe-area-inset-bottom,0px)) + 24px); }
+.reward-card[data-slot="top"] { top:calc(max(var(--reward-top,0px), env(safe-area-inset-top,0px)) + 12px); }
+.reward-card-mascot { position:relative; display:grid; place-items:center; align-self:stretch; min-height:76px; }
+.reward-card-mascot::before {
+  content:""; position:absolute; inset:50% auto auto 50%; width:92px; height:78px; translate:-50% -46%;
+  border-radius:50%; background:radial-gradient(closest-side,rgba(255,211,140,.7),rgba(255,223,159,.28) 62%,rgba(255,223,159,0));
+}
+.reward-card-mascot img { position:relative; display:block; width:84px; height:74px; object-fit:contain; user-select:none; }
+/* У портретов девушки широкие прозрачные поля: в кадре она должна быть не меньше кота. */
+.reward-card-mascot[data-pose^="girl"] img { scale:1.3; }
+.reward-card-copy { min-width:0; }
+.reward-card-title { margin:0; padding-right:32px; color:var(--reward-ink); font-size:17px; font-weight:600; line-height:1.3; letter-spacing:-.01em; overflow-wrap:anywhere; }
+.reward-card-lines { display:grid; gap:3px; margin:6px 0 0; padding:0; list-style:none; }
+.reward-card-lines li {
+  display:grid; grid-template-columns:16px minmax(0,1fr); column-gap:7px; align-items:start;
+  color:var(--reward-muted); font-size:15px; line-height:1.4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.reward-card-lines svg { width:16px; height:16px; margin-top:2.5px; color:var(--reward-plum); }
+.reward-card-lines strong { color:var(--reward-ink); font-weight:600; white-space:nowrap; }
+.reward-card .reward-card-close {
+  position:absolute; top:6px; right:6px; width:36px; height:36px; padding:0; border-radius:var(--r-1); color:var(--reward-muted); background:transparent;
+}
+.reward-card .reward-card-close svg { width:17px; height:17px; }
+.reward-card .reward-card-close:hover { background:var(--reward-soft); color:var(--reward-ink); }
+.reward-card .reward-card-close:focus-visible { outline:2px solid var(--reward-plum); outline-offset:2px; box-shadow:none; }
+
+/* Сжатая форма: одна строка, когда карточке негде встать целиком. */
+.reward-card[data-compact] { grid-template-columns:44px minmax(0,1fr); column-gap:8px; padding:6px 46px 6px 8px; }
+.reward-card[data-compact] .reward-card-mascot { min-height:40px; }
+.reward-card[data-compact] .reward-card-mascot::before { width:48px; height:42px; }
+.reward-card[data-compact] .reward-card-mascot img { width:44px; height:40px; }
+.reward-card[data-compact] .reward-card-copy { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.reward-card[data-compact] .reward-card-title { flex:none; max-width:100%; padding-right:0; font-size:15px; }
+.reward-card[data-compact] .reward-card-lines { display:block; margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reward-card[data-compact] .reward-card-lines li { display:inline; font-size:14px; }
+.reward-card[data-compact] .reward-card-lines li + li { display:none; }
+.reward-card[data-compact] .reward-card-lines svg { display:none; }
+.reward-card[data-compact] .reward-card-close { top:50%; translate:0 -50%; }
+
+@media (max-width:640px) {
+  .reward-card { right:16px; left:16px; width:auto; max-width:400px; margin-inline:auto; grid-template-columns:76px minmax(0,1fr); column-gap:10px; padding:12px 14px 12px 10px; }
+  .reward-card[data-slot="bottom"] { bottom:calc(max(var(--reward-bottom,0px), env(safe-area-inset-bottom,0px)) + 12px); }
+  .reward-card-mascot { min-height:66px; }
+  .reward-card-mascot img { width:76px; height:66px; }
+  .reward-card-mascot::before { width:80px; height:68px; }
+  .reward-card .reward-card-close { top:4px; right:4px; width:40px; height:40px; }
+  .reward-card-title { padding-right:34px; }
+  .reward-card[data-compact] { grid-template-columns:44px minmax(0,1fr); padding-right:48px; }
+}
+
+/* L1: штрих. Тёплый чип действия, как у основной кнопки. */
+.reward-stroke {
+  position:fixed; display:inline-flex; align-items:center; gap:5px; translate:-50% -50%;
+  padding:5px 11px 5px 8px; border-radius:999px; background:linear-gradient(135deg,var(--reward-warm-start),var(--reward-warm-end));
+  color:var(--reward-warm-ink); font-size:14px; font-weight:600; line-height:1.3;
+  white-space:nowrap; box-shadow:var(--shadow-1); will-change:transform,opacity;
+}
+.reward-stroke svg { width:14px; height:14px; flex:none; }
+/* Трата не выглядит как прибавка: бумага вместо тёплого градиента. */
+.reward-stroke[data-kind="purchase"] { background:var(--reward-paper); color:var(--reward-ink); box-shadow:var(--shadow-1), 0 0 0 1px rgba(119,81,154,.16); }
+
+/* Начисление в самих экранах: результат задачи, итог урока и итог ЦТ. */
+.study-verdict .study-verdict-credit, .ct-result-earned {
+  display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums;
+}
+.study-verdict .study-verdict-credit { margin-top:6px; font-size:14px; font-weight:600; line-height:1.45; }
+.study-verdict .study-verdict-credit svg, .ct-result-earned svg { flex:none; width:15px; height:15px; }
+.ct-result-earned { margin:10px 0 0; color:var(--resume-ink,#45334f); font-size:15px; font-weight:550; line-height:1.45; }
+.ct-result-earned svg { color:var(--resume-wine,#77519a); }
+
+@media (forced-colors:active) {
+  .reward-card { border:1px solid CanvasText; }
+  .reward-stroke { border:1px solid CanvasText; background:Canvas; color:CanvasText; }
+  .reward-card-mascot::before { display:none; }
+}
+
+/* Капсула: пока кот поднимает крышку, названия находок и переход к коллекции скрыты. */
+.shop-capsule-result:not([data-opened]) > :not(.shop-capsule-scene) { visibility:hidden; }
+@media (prefers-reduced-motion:no-preference) {
+  .shop-capsule-result[data-opened] > :not(.shop-capsule-scene) { animation:reward-capsule-list .34s cubic-bezier(.16,1,.3,1) both; }
+  .shop-capsule-result[data-opened] > :not(.shop-capsule-scene) ~ :not(.shop-capsule-scene) { animation-delay:.07s; }
+}
+@keyframes reward-capsule-list { from { opacity:0; translate:0 8px; } }

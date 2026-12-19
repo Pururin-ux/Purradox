@@ -5,13 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-const KEYS = [
-  ["sin", "sin("], ["cos", "cos("], ["tg", "tg("], ["√", "√("], ["x²", "^2"],
-  ["xʸ", "^"], ["(", "("], [")", ")"], ["×10ˣ", "×10^"], ["π", "π"],
+const BASIC_KEYS = [
   ["7", "7"], ["8", "8"], ["9", "9"], ["⌫", "back"], ["C", "clear"],
   ["4", "4"], ["5", "5"], ["6", "6"], ["×", "×"], ["÷", "÷"],
   ["1", "1"], ["2", "2"], ["3", "3"], ["+", "+"], ["−", "−"],
-  ["0", "0"], [",", ","], ["lg", "lg("], ["Ans", "Ans"], ["=", "eq"],
+  ["0", "0"], [",", ","], ["Ans", "Ans"], ["=", "eq"],
+];
+const SCIENCE_KEYS = [
+  ["sin", "sin("], ["cos", "cos("], ["tg", "tg("],
+  ["√", "√("], ["x²", "^2"], ["xʸ", "^"],
+  ["(", "("], [")", ")"], ["π", "π"],
+  ["lg", "lg("], ["×10ˣ", "×10^"],
+];
+const KEY_GROUPS = [
+  { id: "basic", name: "Цифры и действия", keys: BASIC_KEYS },
+  { id: "science", name: "Функции", keys: SCIENCE_KEYS },
 ];
 const OPS = new Set(["×", "÷", "+", "−", "^", "^2", "×10^"]);
 const keyId = (label) => ({ "√": "sqrt", "x²": "sq", "xʸ": "pow", "×10ˣ": "exp", "π": "pi", "⌫": "back", "×": "mul", "÷": "div", "+": "plus", "−": "minus", ",": "comma", "=": "eq", "(": "lp", ")": "rp" }[label] || label.toLowerCase());
@@ -19,23 +27,24 @@ const KEYBOARD_ACTIONS = {
   ".": ",", "*": "×", "/": "÷", "-": "−", "=": "eq", Enter: "eq",
   Backspace: "back", Delete: "back", c: "clear", C: "clear",
 };
-const INITIAL_STATE = { expr: "", out: "0", ans: 0, error: null };
+const INITIAL_STATE = { expr: "", out: "0", ans: 0, error: null, canContinue: false };
 
 function enterValue(state, value) {
-  const { expr, ans } = state;
+  const { expr, ans, canContinue } = state;
   if (value === "clear") return { ...INITIAL_STATE, ans };
   if (value === "back") {
-    return { ...state, expr: expr.replace(/(sin\(|cos\(|tg\(|lg\(|√\(|Ans|×10\^|.)$/, ""), error: null };
+    return { ...state, expr: expr.replace(/(sin\(|cos\(|tg\(|lg\(|√\(|Ans|×10\^|.)$/, ""), error: null, canContinue: false };
   }
   if (value === "eq") {
     try {
       const result = evaluate(expr, ans);
-      return { expr: "", ans: result, out: formatResult(result), error: null };
+      return { expr: "", ans: result, out: formatResult(result), error: null, canContinue: true };
     } catch (error) {
-      return { ...state, error: error instanceof CalculatorDomainError ? error.message : "Ошибка записи" };
+      return { ...state, error: error instanceof CalculatorDomainError ? error.message : "Ошибка записи", canContinue: false };
     }
   }
-  return { ...state, expr: expr === "" && OPS.has(value) ? `Ans${value}` : expr + value, error: null };
+  const nextExpr = canContinue && OPS.has(value) ? `Ans${value}` : expr + value;
+  return { ...state, expr: nextExpr, error: null, canContinue: false };
 }
 
 export function useCalculator() {
@@ -74,19 +83,21 @@ export function Calculator({ calculator, onClose, onKey, dialog = false }) {
           <output aria-label="Результат" className={`calc-out ${error ? "is-err" : ""}`}>{error ?? out}</output>
         </div>
         <div className="calc-keys">
-        {KEYS.map(([label, value]) => (
-          <Button
-            key={label}
-            type="button"
-            variant="secondary"
-            onClick={() => press(value)}
-            className={`calc-key ${OPS.has(value) ? "op" : ""} ${value === "eq" ? "eq" : ""} ${/^[a-zа-я√]/i.test(label) && label.length > 1 ? "fn" : ""}`}
-            aria-label={value === "back" ? "Удалить последний символ" : value === "clear" ? "Очистить" : value === "eq" ? "Вычислить" : label}
-            data-testid={`calc-key-${keyId(label)}`}
-          >
-            {value === "back" ? <Delete aria-hidden="true" /> : label}
-          </Button>
-        ))}
+          {KEY_GROUPS.map(group => <div key={group.id} className={`calc-keypad calc-keypad-${group.id}`} role="group" aria-label={group.name}>
+            {group.keys.map(([label, value]) => (
+              <Button
+                key={label}
+                type="button"
+                variant="secondary"
+                onClick={() => press(value)}
+                className={`calc-key ${OPS.has(value) ? "op" : ""} ${value === "eq" ? "eq" : ""} ${/^[a-zа-я√]/i.test(label) && label.length > 1 ? "fn" : ""}`}
+                aria-label={value === "back" ? "Удалить последний символ" : value === "clear" ? "Очистить" : value === "eq" ? "Вычислить" : label}
+                data-testid={`calc-key-${keyId(label)}`}
+              >
+                {value === "back" ? <Delete aria-hidden="true" /> : label}
+              </Button>
+            ))}
+          </div>)}
         </div>
       </CardContent>
       <CardFooter className="calc-foot"><Description>Углы в градусах.</Description></CardFooter>

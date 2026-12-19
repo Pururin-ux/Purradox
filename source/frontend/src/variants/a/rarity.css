@@ -1,0 +1,99 @@
+/* Лестница редкости артефактов.
+   Чем реже предмет, тем богаче материал плитки и заметнее кромка карточки.
+     обычный      бумага, без кромки и движения
+     редкий       холодное стекло, блик пробегает при наведении
+     эпический    грани с медленным переливом и искрами, кромка с градиентом
+     легендарный  тёплое золото, лучи за предметом, предмет слегка парит
+   Кромка у карточки всегда одна. При уменьшенном движении анимации
+   останавливаются на последнем кадре (общее правило в index.css). */
+
+.shop-object[data-rarity] { position:relative; --rarity-edge:transparent; }
+.shop-object[data-rarity="rare"] { --rarity-edge:#9cc4cb; }
+.shop-object[data-rarity="legendary"] { --rarity-edge:#d8a548; }
+.shop-object[data-rarity]:is([data-rarity="rare"],[data-rarity="legendary"]) { box-shadow:var(--shadow-1), inset 0 0 0 1.5px var(--rarity-edge); }
+.shop-object-grid .shop-object[data-rarity]:is([data-rarity="rare"],[data-rarity="legendary"]):hover { box-shadow:var(--shadow-2), inset 0 0 0 1.5px var(--rarity-edge); }
+.shop-object[data-rarity="legendary"] { --rarity-edge:#d8a548; background-image:linear-gradient(180deg,#fff8e9 0,transparent 42%); }
+
+/* Эпический: кромка с градиентом, вырезанная маской из псевдоэлемента. */
+.shop-object[data-rarity="epic"]::after {
+  position:absolute; inset:0; padding:2px; border-radius:inherit; content:""; pointer-events:none;
+  background:linear-gradient(135deg,#c7a2ee,#f1b9d8 45%,#a9b9f3);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Материал плитки. Эффекты живут в псевдоэлементах плитки и не выходят за её края. */
+.shop-object:is([data-rarity="rare"],[data-rarity="epic"],[data-rarity="legendary"]) > .shop-art { overflow:hidden; }
+
+/* Редкий: стекло. Блик стоит за кадром и один раз пробегает при наведении. */
+.shop-object[data-rarity="rare"] > .shop-art::after {
+  position:absolute; z-index:1; inset:0; content:""; pointer-events:none;
+  background:linear-gradient(105deg,transparent 36%,#ffffffb8 48%,#ffffff40 54%,transparent 62%);
+  transform:translateX(-130%);
+}
+.shop-object[data-rarity="rare"]:is(:hover,:focus-visible) > .shop-art::after { animation:rarity-sheen .75s ease-out; }
+
+/* Эпический: свет медленно ходит по граням, искры мерцают. */
+.shop-object[data-rarity="epic"] > .shop-art::after {
+  position:absolute; z-index:-1; inset:-10% -30%; content:""; pointer-events:none;
+  background:linear-gradient(115deg,transparent 32%,#ffffffa6 47%,#ffe4f8a6 53%,transparent 68%);
+  animation:rarity-shimmer 6.5s ease-in-out infinite;
+}
+.shop-object[data-rarity="epic"]:not([data-hidden]) > .shop-art::before {
+  position:absolute; z-index:1; inset:0; content:""; pointer-events:none;
+  background:
+    radial-gradient(circle at 17% 23%,#fff 0 1.6px,transparent 2.8px),
+    radial-gradient(circle at 84% 31%,#fff 0 1.2px,transparent 2.4px),
+    radial-gradient(circle at 73% 84%,#fff 0 1.7px,transparent 2.9px),
+    radial-gradient(circle at 26% 78%,#fff 0 1px,transparent 2.1px);
+  animation:rarity-twinkle 3.4s ease-in-out infinite;
+}
+
+/* Легендарный: лучи медленно вращаются за предметом, сам предмет слегка парит. */
+.shop-object[data-rarity="legendary"] > .shop-art::after {
+  position:absolute; z-index:-1; inset:-45%; content:""; pointer-events:none;
+  background:conic-gradient(from 0deg,
+    #fff3c900 0 6%,#fff3c9c4 9%,#fff3c900 13% 27%,#ffe6a8b8 31%,#fff3c900 35% 52%,
+    #fff3c9c4 56%,#fff3c900 60% 77%,#ffe6a8b8 81%,#fff3c900 85%);
+  -webkit-mask:radial-gradient(circle,#000 14%,transparent 62%);
+  mask:radial-gradient(circle,#000 14%,transparent 62%);
+  animation:rarity-rays 32s linear infinite;
+}
+.shop-object[data-rarity="legendary"]:not([data-hidden]) > .shop-art > :is(img,.shop-art-viewport) { animation:rarity-float 4.6s ease-in-out infinite; }
+
+/* Полка: редкие предметы светятся по силуэту всегда, выбранный обведён тёплым контуром. */
+.crafted-shelf .shop-shelf-item[data-rarity="rare"] .shop-art { filter:drop-shadow(0 0 7px #a4e6ea66) drop-shadow(0 11px 8px #25163e55); }
+.crafted-shelf .shop-shelf-item[data-rarity="epic"] .shop-art { filter:drop-shadow(0 0 3px #e9d2ff99) drop-shadow(0 0 11px #c996ff8c) drop-shadow(0 11px 8px #25163e55); }
+.crafted-shelf .shop-shelf-item[data-rarity="legendary"] .shop-art {
+  filter:drop-shadow(0 0 4px #ffe7a8cc) drop-shadow(0 0 14px #ffc24d94) drop-shadow(0 11px 8px #25163e55);
+  animation:rarity-aura 3.8s ease-in-out infinite;
+}
+.crafted-shelf .shop-shelf-item[data-current][data-rarity] .shop-art {
+  animation:none;
+  filter:drop-shadow(0 0 1px #ffe6b4) drop-shadow(0 0 1px #ffe6b4) drop-shadow(0 0 9px #ffbf63) drop-shadow(0 11px 8px #25163e55);
+}
+
+/* Находки капсулы: цветной начальный край, как у карточек формулы и типичной ошибки. */
+.shop-capsule-prize[data-rarity="rare"] { border-inline-start:3px solid #6da3ab; }
+.shop-capsule-prize[data-rarity="epic"] { border-inline-start:3px solid #9a6dc6; }
+.shop-capsule-prize[data-rarity="legendary"] { border-inline-start:3px solid #cf9836; background-image:linear-gradient(100deg,#fff6e0,transparent 60%); }
+
+/* Подпись редкости у легендарного предмета. */
+.shop-object[data-rarity="legendary"] .shop-rarity { color:#8a5a1c; font-weight:600; }
+.shop-object[data-rarity="epic"] .shop-rarity { color:#74489b; font-weight:550; }
+
+@keyframes rarity-sheen { from { transform:translateX(-130%); } to { transform:translateX(130%); } }
+@keyframes rarity-shimmer { 0%,100% { transform:translateX(-14%); opacity:.45; } 50% { transform:translateX(14%); opacity:.95; } }
+@keyframes rarity-twinkle { 0%,100% { opacity:.25; } 45% { opacity:1; } 70% { opacity:.55; } }
+@keyframes rarity-rays { to { transform:rotate(1turn); } }
+@keyframes rarity-float { 0%,100% { transform:translateY(1px); } 50% { transform:translateY(-3px); } }
+@keyframes rarity-aura {
+  0%,100% { filter:drop-shadow(0 0 3px #ffe7a8b0) drop-shadow(0 0 11px #ffc24d73) drop-shadow(0 11px 8px #25163e55); }
+  50% { filter:drop-shadow(0 0 5px #ffe7a8e6) drop-shadow(0 0 19px #ffc24db8) drop-shadow(0 11px 8px #25163e55); }
+}
+
+@media (forced-colors:active) {
+  .shop-object[data-rarity="epic"]::after { display:none; }
+  .shop-object[data-rarity]:not([data-rarity="common"]) { outline:1px solid CanvasText; outline-offset:-1px; }
+}

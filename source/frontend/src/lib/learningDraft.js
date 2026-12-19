@@ -60,6 +60,8 @@ export function validLearningDraft(kind, data, value) {
   if (!map(value.answers, validAnswer)) return false;
   if (kind === "lesson") {
     return text(value.guess, 6) && /^[\d,.]*$/.test(value.guess) && record(value.quiz)
+      && (value.experimentObservations === undefined || Array.isArray(value.experimentObservations)
+        && value.experimentObservations.every(id => text(id, 150) && id))
       && Number.isInteger(value.quiz.idx) && value.quiz.idx >= 0 && value.quiz.idx < data.quiz.length
       && map(value.quiz.results, (item, result) => validResult(item, result) && text(result.explanation, 12000))
       && (value.cardId === "intro" || data.blocks.some((block) => block.id === value.cardId)
@@ -69,7 +71,11 @@ export function validLearningDraft(kind, data, value) {
     && (value.firstResults === undefined || map(value.firstResults, (_, correct) => typeof correct === "boolean"))
     && own(items, value.taskId) && Number.isInteger(value.level) && value.level >= 0 && value.level <= 3
     && map(value.results, (item, result) => validResult(item, result) && Array.isArray(result.solution))
-    && map(value.helpUsed, (_, used) => used === true);
+    && map(value.helpUsed, (_, used) => used === true)
+    && (value.openedHints === undefined || map(value.openedHints, (item, opened) =>
+      opened === true && value.helpUsed[item.id] === true))
+    && (value.helpSources === undefined || map(value.helpSources, (item, source) =>
+      value.helpUsed[item.id] === true && (source === "hint" || source === "solution")));
 }
 
 export function createLearningDraftStore(kind, slug, data, providedStorage) {
@@ -99,19 +105,25 @@ function migrateLearningDraft(kind, data, value, plan) {
   const task = data.tasks.find(item => item.id === taskId);
   const level = value.level && task && task.level !== undefined && task.level !== value.level ? 0 : value.level;
   return { ...value, taskId, level, answers, results,
-    ...(value.firstResults && { firstResults: remapEntries(value.firstResults, plan) }), helpUsed: remapEntries(value.helpUsed, plan) };
+    ...(value.firstResults && { firstResults: remapEntries(value.firstResults, plan) }),
+    helpUsed: remapEntries(value.helpUsed, plan),
+    ...(value.openedHints && { openedHints: remapEntries(value.openedHints, plan) }),
+    ...(value.helpSources && { helpSources: remapEntries(value.helpSources, plan) }) };
 }
 
-export function useLearningDraft(kind, slug, data, requestedTask) {
+export function useLearningDraft(kind, slug, data, requestedTask, resumeAttempt) {
   const [store] = useState(() => createLearningDraftStore(kind, slug, data));
-  const directTask = kind !== "lesson" && data.tasks.some((task) => task.id === requestedTask) ? requestedTask : null;
+  const savedAttempt = store.saved?.results?.[resumeAttempt?.taskId];
+  const resumeSaved = kind === "trainer" && resumeAttempt && savedAttempt?.correct === false && !store.saved.summary
+    && store.saved.taskId === resumeAttempt.taskId && savedAttempt.attemptId === resumeAttempt.attemptId;
+  const directTask = !resumeSaved && kind !== "lesson" && data.tasks.some((task) => task.id === requestedTask) ? requestedTask : null;
   const fresh = () => initialLearningDraft(kind, data);
   const [value, setValue] = useState(() => {
     const loaded = store.saved ?? fresh();
     return directTask ? { ...loaded, taskId: directTask, level: 0, summary: false } : loaded;
   });
   const current = useRef(value);
-  const [pending, setPending] = useState(Boolean(store.saved) && !directTask);
+  const [pending, setPending] = useState(Boolean(store.saved) && !directTask && !resumeSaved);
   const [error, setError] = useState(store.error);
   const write = useCallback((next) => {
     const failed = store.write(next);

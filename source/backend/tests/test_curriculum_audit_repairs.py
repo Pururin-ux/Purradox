@@ -34,10 +34,35 @@ def test_trainer_keeps_saved_positions_after_the_audit(slug, draft_revision, gra
 def test_copy_edits_keep_previous_review_choices():
     response = asyncio.run(get_review(ReviewIn(ids=[
         "quiz:ravnouskorennoe-dvizhenie:q1", "ravnovesie-i-prostye-mehanizmy:t4",
+        "yadernye-reakcii:t2",
     ])))
     assert [item["compatibleRevisions"] for item in response["items"]] == [
         ["8c91c2431aa1024cdb75"], ["ae4e9d9f937afc6fa853", "fe463706b0774d5ab6c7"],
+        ["ad3082f2e8124d5e4f8e"],
     ]
+
+
+@pytest.mark.parametrize(("variant", "prior", "ident", "answer"), [
+    ("02", "322a5b95bf7631e7e845", "A10", [2, 3]),
+    ("04", "6213b6f5819421f84063", "B3", "150"),
+    ("04", "42de46225c991f3e8d05", "A2", [2, 4]),
+])
+def test_ct_copy_edits_keep_previous_answers(variant, prior, ident, answer):
+    async def scenario():
+        form = await get_variant(variant)
+        metadata = form["_assessment"]
+        assert metadata["draftRevision"] != prior
+        assert metadata["legacy"]["r" + prior] == {}
+        report = await submit_variant(variant, CtSubmitIn(
+            answers={ident: answer}, revision=metadata["revision"],
+        ))
+        assert [row["id"] for row in report["review"] if row["correct"]] == [ident]
+    asyncio.run(scenario())
+
+    tasks = deepcopy(EXAMS[variant]["tasks"])
+    task = next(item for item in tasks if item["id"] == ident)
+    task["text"] = "A different question under the same ID"
+    assert "r" + prior not in Assessment("ct:" + variant, tasks).legacy
 
 
 def test_diagnostic_keeps_previous_draft_and_the_b8_answer():
@@ -63,16 +88,26 @@ def test_diagnostic_keeps_previous_draft_and_the_b8_answer():
 @pytest.mark.parametrize(("variant", "ident", "given", "advice"), [
     ("01", "B8", "1200", "1200 Дж"),
     ("03", "A1", [1, 2], "перпендикулярны"),
+    ("04", "A2", [2], "под обоими участками"),
+    ("04", "B8", "400", "неизменным объёмом"),
 ])
 def test_revised_archive_feedback_keeps_the_specific_advice(variant, ident, given, advice):
     async def scenario():
-        task, = [item for item in (await get_variant(variant))["tasks"] if item["id"] == ident]
-        result, = (await get_review(ReviewIn(ids=[ident, "A2"], variantId=variant, priorAnswers={ident: given})))["items"]
+        public_tasks = (await get_variant(variant))["tasks"]
+        task = next(item for item in public_tasks if item["id"] == ident)
+        requested = [ident, "B1"]
+        items = (await get_review(ReviewIn(ids=requested, variantId=variant, priorAnswers={ident: given})))["items"]
+        expected_ids = [item["id"] for item in public_tasks if item["id"] in requested and item.get("feedbackVersion")]
+        assert sorted(item["id"] for item in items) == sorted(expected_ids)
+        result = next(item for item in items if item["id"] == ident)
         assert "solution" not in task and "answer" not in task
         assert result["id"] == ident and result["feedbackVersion"] == task["feedbackVersion"]
         assert advice in result["guide"]["note"]
+        if variant == "04":
+            assert result["guide"]["figure"] == "area"
+            assert result["guide"]["caption"]
         assert result["solution"]
-        assert "correct" not in result and "answer" not in result
+        assert all("correct" not in item and "answer" not in item for item in items)
 
     asyncio.run(scenario())
 

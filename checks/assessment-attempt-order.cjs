@@ -126,12 +126,12 @@ test('a worked correction keeps the original error until another unseen question
   storage.clear();
   const related = 'ravnouskorennoe-dvizhenie:t7';
   const other = 'ravnouskorennoe-dvizhenie:t9';
-  const skill = { lessonBlock: 'graph' };
+  const skill = { practiceTopic: 'graph' };
   save(task, result(false, 1, 'miss'), skill);
   save(task, result(true, 2, 'correction'), { ...skill, hinted: true });
   assert.equal(saved().learningChecks[task].method, 'assisted');
   assert.ok(saved().mistakes.includes(task));
-  save(other, result(true, 3, 'different'), { lessonBlock: 'idea', transferFrom: task });
+  save(other, result(true, 3, 'different'), { practiceTopic: 'idea', transferFrom: task });
   assert.ok(saved().mistakes.includes(task));
   save(related, result(true, 4, 'transfer'), { ...skill, transferFrom: task });
   assert.equal(saved().learningChecks[related].method, 'independent');

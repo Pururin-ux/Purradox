@@ -1,0 +1,33 @@
+/* Выбранное состояние: кольцо по периметру цветом акцента темы.
+   Заливка остаётся мягкой, отличие от соседних вариантов держится на контуре.
+   Контраст кольца #77519a с фоном варианта около 4,7 к 1. Кольцо внутреннее,
+   поэтому размер элемента и раскладка не меняются, а внешний контур фокуса
+   остаётся отдельным сигналом. */
+
+/* Варианты ответа: тренажёр, вопросы урока, бланк ЦТ. */
+.study-trainer .a-opt[data-state="selected"],
+.trainer-graphic .a-opt[data-state="selected"],
+.lesson-page .lesson-answer .a-opt[data-state="selected"],
+.ct-choice[data-state="on"],
+.va-study.ct-study .ct-choice[data-state="on"] {
+  box-shadow:inset 0 0 0 2px var(--resume-wine, #77519a);
+}
+.study-trainer .a-opt[data-state="selected"]:is(:active,[data-touch-pressed]),
+.lesson-page .lesson-answer .a-opt[data-state="selected"]:is(:active,[data-touch-pressed]) {
+  box-shadow:inset 0 0 0 2px var(--resume-wine, #77519a), var(--shadow-press);
+}
+
+/* После проверки верный и неверный варианты различаются не только цветом заливки. */
+.study-trainer .a-opt[data-state="right"],
+.trainer-graphic .a-opt[data-state="right"],
+.lesson-page .lesson-answer .a-opt[data-state="right"] { box-shadow:inset 0 0 0 2px #527557; }
+.study-trainer .a-opt[data-state="wrong"],
+.trainer-graphic .a-opt[data-state="wrong"],
+.lesson-page .lesson-answer .a-opt[data-state="wrong"] { box-shadow:inset 0 0 0 2px #97475e; }
+
+/* Переключатели внутри опытов и фильтры магазина. */
+.lesson-experiment-options button[data-state="on"],
+.lesson-readout-options button[data-state="checked"],
+.study-shop .shop-filters > button[data-state="on"] {
+  box-shadow:inset 0 0 0 2px var(--resume-wine, #77519a);
+}

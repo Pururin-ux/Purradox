@@ -4,7 +4,7 @@ const { withPage, enter, act, tick, dom, lesson } = require('./learning-load.cjs
 const get = (h,id) => h.host.querySelector('[data-testid="'+id+'"]');
 const click = (h,id) => act(async () => { get(h,id).click(); await tick(); });
 const data = {...lesson,blocks:[
-  {id:'hook',kind:'hook',title:'Начало',paragraphs:[],question:'Сколько?',unit:'м'},
+  {id:'hook',kind:'hook',title:'Начало',paragraphs:['Поезд трогается.']},
   {id:'idea',kind:'text',title:'Ускорение',paragraphs:[]},
   {id:'check',kind:'check'},
 ]};
@@ -13,7 +13,8 @@ test('contents changes the actual saved card and cannot bypass the unfinished qu
   await withPage('lesson',true,async h => {
     await h.render();
     await click(h,'lesson-next-btn');
-    await enter(get(h,'lesson-guess-input'),'27');
+    assert.equal(get(h,'lesson-guess-input'),null);
+    assert.match(get(h,'lesson-card-hook').textContent,/Поезд трогается/);
     assert.equal(get(h,'lesson-section-finish').disabled,true);
     await click(h,'lesson-section-finish');
     assert.ok(get(h,'lesson-card-hook'));
@@ -26,7 +27,7 @@ test('contents changes the actual saved card and cannot bypass the unfinished qu
     assert.ok(get(h,'lesson-card-check'));
     assert.equal(h.host.ownerDocument.activeElement,get(h,'lesson-card-check'));
     await click(h,'lesson-section-hook');
-    assert.equal(get(h,'lesson-guess-input').value,'27');
+    assert.match(get(h,'lesson-card-hook').textContent,/Поезд трогается/);
     assert.equal(h.state.posts.length,0);
   },{data});
 });
@@ -36,10 +37,15 @@ test('arrow keys in lesson controls and editable answers do not change cards',as
     await h.render();
     await click(h,'lesson-next-btn');
     const key = target => target.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
-    await act(async () => {key(get(h,'lesson-guess-input'));key(get(h,'lesson-next-btn'));await tick();});
+    await act(async () => {key(get(h,'lesson-next-btn'));await tick();});
     assert.ok(get(h,'lesson-card-hook'));
     await act(async () => {key(get(h,'lesson-card-hook'));await tick();});
     assert.ok(get(h,'lesson-card-idea'));
+    await click(h,'lesson-section-check');
+    await enter(get(h,'lesson-q1-input'),'27');
+    await act(async () => {key(get(h,'lesson-q1-input'));await tick();});
+    assert.ok(get(h,'lesson-card-check'));
+    assert.equal(get(h,'lesson-q1-input').value,'27');
     assert.equal(h.state.posts.length,0);
   },{data});
 });

@@ -3,8 +3,16 @@ import { ArrowRight } from "lucide-react";
 import { Equation, Rich } from "@/components/shared/Tex";
 import { useAnswer } from "@/components/shared/useAnswer";
 import { useSfx, haptic } from "@/lib/sound";
+import { answerUnitSuffix } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+const standaloneFraction = /^\s*\$\s*\\(?:frac|tfrac)\s*\{[^{}$]+\}\s*\{[^{}$]+\}\s*\$\s*$/;
+
+export function AnswerChoiceText({ text, nativeInline }) {
+  return <Rich text={text} nativeInline={nativeInline}
+    className={standaloneFraction.test(text) ? "answer-choice-fraction" : undefined} />;
+}
 
 export function AnswerSign({ value, inputRef, onValueChange, disabled, testId }) {
   const negative = /^[−-]/.test(value);
@@ -17,6 +25,7 @@ export function AnswerSign({ value, inputRef, onValueChange, disabled, testId })
 
 export function AnswerA({ item, check, onResult, tid, draft, onDraftChange, initialResult, focusOnMount = false }) {
   const s = useAnswer(item, check, { draft, onDraftChange, initialResult });
+  const submitDisabled = !s.ready || s.busy;
   const play = useSfx();
   const numberInput = useRef(null);
   const answerRoot = useRef(null);
@@ -32,16 +41,20 @@ export function AnswerA({ item, check, onResult, tid, draft, onDraftChange, init
   const inputState = s.result ? (s.result.correct ? "is-right" : "is-wrong") : "";
   const numericValue = s.input.trim();
   const signFits = numericValue.length < 32 || /^[+−-]/.test(numericValue);
+  const unit = answerUnitSuffix(item);
+  const scaled = unit?.startsWith("·");
+  const inputUnitId = unit ? `${tid}-unit` : undefined;
 
   return (
     <div ref={answerRoot} className="space-y-3">
       {s.isNum ? (
-        <div className="flex items-center gap-3">
+        <div className={`flex items-center gap-3${scaled ? " flex-wrap" : ""}`}>
           <Input
             ref={numberInput}
-            className={`a-input h-auto min-w-0 max-w-[220px] ${inputState}`}
+            className={`a-input h-auto max-w-[220px] ${scaled ? "min-w-[5ch] w-[8ch] flex-auto" : "min-w-0"} ${inputState}`}
             inputMode="decimal"
             aria-label="Ответ"
+            aria-describedby={inputUnitId}
             placeholder="Ответ"
             value={s.input}
             onChange={(e) => s.setInput(e.target.value)}
@@ -49,7 +62,7 @@ export function AnswerA({ item, check, onResult, tid, draft, onDraftChange, init
             disabled={s.busy || !!s.result}
             data-testid={`${tid}-input`}
           />
-          {item.unit && <span className="a-answer-unit fm t2 shrink-0 whitespace-nowrap text-lg font-bold">{item.unit}</span>}
+          {unit && <span id={inputUnitId} className={`a-answer-unit fm t2 shrink-0 whitespace-nowrap text-lg font-bold${scaled ? " order-last" : ""}`}>{unit}</span>}
           {!s.result && <AnswerSign value={numericValue} inputRef={numberInput} disabled={s.busy || !signFits}
             onValueChange={s.setInput} testId={`${tid}-sign`} />}
         </div>
@@ -69,7 +82,7 @@ export function AnswerA({ item, check, onResult, tid, draft, onDraftChange, init
               data-testid={`${tid}-opt-${i + 1}`}
             >
               <span className="num">{i + 1}</span>
-              <Rich text={o} />
+              <AnswerChoiceText text={o} />
             </Button>
           ))}
         </div>
@@ -78,7 +91,8 @@ export function AnswerA({ item, check, onResult, tid, draft, onDraftChange, init
         {s.error === "version" ? "Задание обновилось. Перезагрузи страницу перед проверкой." : "Не удалось проверить ответ. Попробуй ещё раз."}
       </p>}
       {!s.result && (
-        <Button type="button" className="a-btn h-auto w-full sm:w-auto" disabled={!s.ready || s.busy} onClick={submit} data-testid={`${tid}-check-btn`}>
+        <Button type="button" className="a-btn h-auto w-full sm:w-auto" disabled={submitDisabled}
+          onClick={submit} data-testid={`${tid}-check-btn`}>
           {s.busy ? "Проверяю…" : "Проверить"}
           <ArrowRight aria-hidden="true" data-icon="inline-end" />
         </Button>
@@ -87,23 +101,24 @@ export function AnswerA({ item, check, onResult, tid, draft, onDraftChange, init
   );
 }
 
-export function ReviewedSteps({ feedback, nativeInline = false }) {
-  if (feedback.item) return <Steps steps={feedback.item.solution} nativeInline={nativeInline} />;
+export function ReviewedSteps({ feedback, glossary, nativeInline = false }) {
+  if (feedback.item) return <Steps steps={feedback.item.solution} glossary={glossary} nativeInline={nativeInline} />;
   return <div className="text-sm">
     <p role="status">{feedback.pending ? "Загружаем обновлённый разбор…" : "Обновлённый разбор не загрузился."}</p>
     {!feedback.pending && <Button type="button" variant="secondary" onClick={() => feedback.retry()}>Повторить загрузку</Button>}
   </div>;
 }
 
-export const Steps = memo(function Steps({ steps, nativeInline = false }) {
+export const Steps = memo(function Steps({ steps, glossary, nativeInline = false }) {
   return (
     <ol className="space-y-3" data-testid="solution-steps">
       {steps.map((st, i) => (
         <li key={i} className="a-step flex gap-3" style={{ animationDelay: `${i * 90}ms` }}>
           <span className="fm grid h-7 w-7 flex-none place-items-center rounded-lg bg-white/10 text-xs font-bold">{i + 1}</span>
           <div className="min-w-0 flex-1">
-            <Rich text={st.text} className="block leading-relaxed" nativeInline={nativeInline} />
+            <Rich text={st.text} className="block leading-relaxed" glossary={glossary} nativeInline={nativeInline} />
             {st.tex && <Equation tex={st.tex} label={`Формула в шаге ${i + 1}`} />}
+            {st.afterTex && <Rich text={st.afterTex} className="block leading-relaxed" glossary={glossary} nativeInline={nativeInline} />}
           </div>
         </li>
       ))}

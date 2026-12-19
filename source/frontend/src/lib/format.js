@@ -38,7 +38,26 @@ export const answerText = (task, value) => {
   return String(value).replace("-", "−");
 };
 
-export const answerLabel = (task, a) => (Array.isArray(a) ? a.join(", ") : task.kind === "number" ? `${a} ${task.unit}` : String(a));
+const superscript = { "+": "⁺", "-": "⁻", "−": "⁻" };
+const superscriptDigits = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const printedPower = /^10\^([+−-]?\d+)(?=\s|$)/u;
+const scaledUnit = /^10[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+(?=\s|$)/u;
+
+export const answerUnit = task => task.unit === "1" ? undefined : task.unit?.replace(printedPower,
+  (_, power) => "10" + Array.from(power, digit => superscript[digit] ?? superscriptDigits[Number(digit)]).join(""));
+
+export const answerUnitSuffix = task => {
+  const unit = answerUnit(task);
+  return unit && scaledUnit.test(unit) ? `· ${unit}` : unit;
+};
+
+export const answerLabel = (task, value) => [answerText(task, value).replace(".", ","), answerUnitSuffix(task)].filter(Boolean).join(" ");
+
+const recallTimeFormat = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+});
+
+export const recallTimeLabel = timestamp => recallTimeFormat.format(Math.ceil(timestamp / 60000) * 60000);
 
 export const WEEK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 export const todayIndex = () => (new Date().getDay() + 6) % 7;

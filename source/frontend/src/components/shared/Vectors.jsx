@@ -1,5 +1,4 @@
 const TH = {
-  study: { v:"#913d59", a:"#946e41", text:"#4b343d", font:"'Onest', sans-serif", fs:17, body:"#fffaf6", stroke:"#b78b9b" },
   a: { v: "#00E5FF", a: "#FFB830", text: "#F1F5F9", font: "'Unbounded', sans-serif", fs: 13, body: "rgba(255,255,255,.12)", stroke: "rgba(255,255,255,.4)" },
   b: { v: "#1F2421", a: "#00A8CC", text: "#1F2421", font: "'Caveat', cursive", fs: 20, body: "#FFFEFA", stroke: "#1F2421" },
 };
@@ -30,7 +29,32 @@ function Row({ y, title, brake, th }) {
   );
 }
 
+function DirectionStudy() {
+  return <div className="motion-directions" data-testid="vectors-diagram">
+    <div className="motion-directions-plates">
+      {[
+        { title:"Разгон вправо", desc:"Скорость и ускорение тележки направлены вправо." },
+        { title:"Торможение", brake:true, desc:"Тележка едет вправо, ускорение направлено влево." },
+        { title:"Разгон влево", left:true, desc:"Тележка едет влево, ускорение тоже направлено влево." },
+      ].map(({title, desc, brake, left}) => <div key={title} className="motion-direction-plate">
+        <p>{title}</p>
+        <svg viewBox="0 0 252 120" role="img" aria-label={desc}>
+          <path className="motion-direction-rail" d="M23 109H231" />
+          <image href="/art/lesson-plates/purple-cart.webp" x="72" y="68" width="108" height="41" aria-hidden="true" />
+          <path className="motion-direction-speed" d={left ? "M126 21H47m9 -6 -9 6 9 6" : "M126 21H205m-9 -6 9 6-9 6"} />
+          <path className="motion-direction-accel" d={brake || left ? "M126 47H62" : "M126 47H190"} />
+          <path className="motion-direction-accel-head" d={brake || left ? "M71 41l-9 6 9 6" : "M181 41l9 6-9 6"} />
+        </svg>
+      </div>)}
+    </div>
+    <ul className="motion-direction-key" aria-label="Обозначения">
+      <li>Скорость</li><li>Ускорение</li>
+    </ul>
+  </div>;
+}
+
 export function Vectors({ theme = "a" }) {
+  if (theme === "study") return <DirectionStudy />;
   const th = TH[theme];
   return (
     <svg viewBox="0 0 300 150" className="w-full max-w-[360px]" role="img" aria-label="Направления скорости и ускорения при разгоне и торможении" data-testid="vectors-diagram">

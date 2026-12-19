@@ -1,38 +1,46 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Focus, MoveUpLeft, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { collisionState, rlStep } from "@/lib/studyModels";
+import { useTouchPress } from "@/lib/useTouchPress";
 import { LessonArtwork, LessonProp } from "./LessonArt";
-import { useLessonTrial } from "./useLessonTrial";
+import { PhysicsArrow } from "./PhysicsArrow";
+import { useExperimentObservations, useLessonTrial } from "./useLessonTrial";
 
 const decimal = (value, digits) => value.toFixed(digits).replace(".", ",");
 const impactAt = 0.5;
-const trackDuration = 2.1;
+const trackDuration = 1.75;
 const cartWidth = 112;
+// The painted bumper faces are inset from the edges of the cart images.
+const coupledSpacing = 110.55;
 const firstCartStart = 100;
 const trackScale = 55;
 const initialSpeed = 2;
-const secondCartStart = firstCartStart + impactAt * initialSpeed * trackScale + cartWidth;
+const cartMass = 0.5;
+const secondCartStart = firstCartStart + impactAt * initialSpeed * trackScale + coupledSpacing;
+const impactModes = [
+  { id: "elastic", label: "Упругий", afterLabel: "После упругого", restitution: 1 },
+  { id: "sticky", label: "Со сцепкой", afterLabel: "После сцепки", restitution: 0 },
+].map(mode => ({ ...mode, result: collisionState(cartMass, cartMass, initialSpeed, 0, mode.restitution) }));
 const afterImpact = time => time >= impactAt;
 
 function RailCart({ elementRef, x, velocity, name }) {
-  const arrowTip = 13 + velocity * 18;
   return <g ref={elementRef} transform={`translate(${x} 91)`}>
-    <LessonProp name={name} x={-cartWidth / 2} y={-16} width={cartWidth} height={44} fit="none" />
-    {velocity > 0 && <path d={`M-15-41H${arrowTip}m-8-6 8 6-8 6`} fill="none" stroke="#ffe1a9"
-      strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+    <LessonProp name={name} x={-cartWidth / 2} y={-14} width={cartWidth} height={42} fit="xMidYMin meet" />
+    {velocity > 0 && <g className="impact-speed-vector">
+      <PhysicsArrow from={[-18, -34]} to={[-18 + velocity * 36, -34]} color="#ffe1a9" />
+    </g>}
   </g>;
 }
 
-export function CollisionBench() {
+export function CollisionBench({ experimentJournal }) {
   const title = useId();
-  const railGradient = useId();
   const [mode, setMode] = useState("elastic");
   const redCart = useRef(null), purpleCart = useRef(null);
-  const mass = 0.5;
-  const { v1, v2, momentum, initialEnergy, finalEnergy } = collisionState(mass, mass, initialSpeed, 0, mode === "elastic" ? 1 : 0);
+  const { v1, v2, momentum, finalMomentum, initialEnergy, finalEnergy } = impactModes.find(item => item.id === mode).result;
   const drawFrame = useCallback(time => {
     const travel = Math.max(0, time - impactAt) * trackScale;
     const left = firstCartStart + Math.min(time, impactAt) * initialSpeed * trackScale + v1 * travel;
@@ -41,6 +49,9 @@ export function CollisionBench() {
     purpleCart.current.setAttribute("transform", `translate(${right} 91)`);
   }, [v1, v2]);
   const { time, playing, complete, launch, seek } = useLessonTrial(trackDuration, { drawFrame, readAt: afterImpact });
+  const press = useTouchPress(playing);
+  const after = afterImpact(time);
+  const observed = useExperimentObservations(experimentJournal, after ? mode : null);
 
   function selectMode(value) {
     if (!value || value === mode) return;
@@ -48,56 +59,54 @@ export function CollisionBench() {
     setMode(value);
   }
 
-  const after = afterImpact(time);
   const velocities = [after ? v1 : initialSpeed, after ? v2 : 0];
-  const rows = [
-    { label: "Импульс", before: momentum, after: momentum, unit: "кг·м/с" },
-    { label: "Кинетическая энергия", before: initialEnergy, after: finalEnergy, unit: "Дж" },
-  ];
 
   return <section className="impact-bench" aria-labelledby={title} data-nodrag>
     <header className="impact-head">
-      <div><h3 id={title}>Два удара на одном рельсе</h3><p>Тележки по 0,50 кг. Трением пренебрегаем.</p></div>
+      <div><h3 id={title}>Скорости тележек</h3><p>Тележки по 0,50 кг. Трением пренебрегаем.</p></div>
       <ToggleGroup className="impact-options" type="single" value={mode} onValueChange={selectMode} aria-label="Вид столкновения">
-        <ToggleGroupItem value="elastic">Упругий</ToggleGroupItem>
-        <ToggleGroupItem value="sticky">Со сцепкой</ToggleGroupItem>
+        {impactModes.map(item => <ToggleGroupItem key={item.id} value={item.id}>{item.label}</ToggleGroupItem>)}
       </ToggleGroup>
     </header>
     <div className="impact-stage">
-      <svg className="impact-rail" viewBox="0 0 520 136" role="img"
+      <svg className="impact-rail" viewBox="0 0 520 156" role="img"
         aria-label={`Коралловая: ${velocities[0]} м/с. Фиолетовая: ${velocities[1]} м/с. Направление вправо.`}>
-        <defs><linearGradient id={railGradient} x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="#b298b6" /><stop offset="1" stopColor="#644c7d" />
-        </linearGradient></defs>
-        <path d="M16 118H500L519 131H0Z" fill={`url(#${railGradient})`} />
-        <path d="M15 118h488M40 128h440" stroke="#fff1d3" strokeWidth="2" strokeLinecap="round" opacity=".65" />
-        <path d="M32 88v29M486 88v29" stroke="#7c567c" strokeWidth="10" strokeLinecap="round" />
-        <path d="M32 90v15M486 90v15" stroke="#d89f7c" strokeWidth="4" strokeLinecap="round" />
-        <path d="M71 128v-5m58 5v-5m58 5v-5m58 5v-5m58 5v-5m58 5v-5m58 5v-5m58 5v-5" stroke="#725578" strokeWidth="2" opacity=".7" />
+        <LessonProp name="impact-rail" x={0} y={0} width={520} height={156} />
         <RailCart elementRef={redCart} x={firstCartStart} velocity={velocities[0]} name="red-cart" />
         <RailCart elementRef={purpleCart} x={secondCartStart} velocity={velocities[1]} name="purple-cart" />
       </svg>
-      <div className="impact-velocities" aria-hidden="true">
-        <span><i />Коралловая <b>{velocities[0]} м/с</b></span>
-        <span><i />Фиолетовая <b>{velocities[1]} м/с</b></span>
-      </div>
+    </div>
+    <div className="impact-velocities" aria-hidden="true">
+      <span><i />Коралловая <b>{velocities[0]} м/с</b></span>
+      <span><i />Фиолетовая <b>{velocities[1]} м/с</b></span>
     </div>
     <div className="impact-run">
-      <Button type="button" className="impact-launch" onClick={launch} aria-disabled={playing || undefined}>
+      <Button type="button" className="impact-launch" onClick={launch} aria-disabled={playing || undefined} {...press}>
         {complete ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
         {playing ? "Опыт идёт" : complete ? "Ещё раз" : "Запустить"}
       </Button>
-      <p>Сравни показания для двух ударов.</p>
+      <p>{impactModes.every(item => observed.includes(item.id)) ? "Импульс пары один и тот же. При сцепке энергия движения уменьшилась вдвое." : "В таблице останутся результаты обоих ударов."}</p>
     </div>
-    <table className="impact-ledger" aria-label="Показания для обеих тележек вместе">
-      <thead><tr><th scope="col">Общий итог</th><th scope="col">До удара</th><th scope="col">После</th></tr></thead>
-      <tbody>{rows.map(row => <tr key={row.label}>
-        <th scope="row">{row.label}</th>
-        <td>{decimal(row.before, 2)} <span>{row.unit}</span></td>
-        <td data-after={after || undefined}>{after ? <>{decimal(row.after, 2)} <span>{row.unit}</span></> : "—"}</td>
-      </tr>)}</tbody>
+    <table className="impact-ledger">
+      <caption>Импульс <var>Pₓ</var> и кинетическая энергия <var>Eₖ</var> пары</caption>
+      <thead><tr>
+        <th scope="col">Момент</th>
+        <th scope="col" aria-label="Импульс, килограмм-метры в секунду"><var>Pₓ</var> <small>кг·м/с</small></th>
+        <th scope="col" aria-label="Кинетическая энергия, джоули"><var>Eₖ</var> <small>Дж</small></th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">До удара</th><td>{decimal(momentum, 2)}</td><td>{decimal(initialEnergy, 2)}</td></tr>
+        {impactModes.map(item => {
+          const shown = observed.includes(item.id) || (item.id === mode && after);
+          return <tr key={item.id} data-observed={shown || undefined}>
+            <th scope="row">{item.afterLabel}</th>
+            <td>{shown ? decimal(item.result.finalMomentum, 2) : "—"}</td>
+            <td>{shown ? decimal(item.result.finalEnergy, 2) : "—"}</td>
+          </tr>;
+        })}
+      </tbody>
     </table>
-    <span className="sr-only" role="status">{after ? `После удара: ${decimal(momentum, 2)} килограмм-метра в секунду, ${decimal(finalEnergy, 2)} джоуля.` : ""}</span>
+    <span className="sr-only" role="status">{after ? `После удара. Коралловая ${v1} м/с, фиолетовая ${v2} м/с. Импульс: ${decimal(finalMomentum, 2)} килограмм-метра в секунду. Кинетическая энергия: ${decimal(finalEnergy, 2)} джоуля.` : ""}</span>
   </section>;
 }
 
@@ -117,9 +126,9 @@ function TraceLane({ name, unit, kind, max, samples, pick }) {
   const path = useMemo(() => samples.map((sample, i) =>
     `${i ? "L" : "M"}${traceX(i)} ${traceY(sample[kind], max).toFixed(2)}`).join(" "), [samples, kind, max]);
   return <div className="coil-lane" data-lane={kind}>
-    <div className="coil-lane-label"><span><i aria-hidden="true" />{name}</span><b className="coil-reading">{decimal(value, 2)} {unit}</b></div>
+    <div className="coil-lane-label"><span><i aria-hidden="true" />{name}, {unit}</span><b className="coil-reading">{decimal(value, 2)} {unit}</b></div>
     <div className="coil-plot-row" aria-hidden="true">
-      <div className="coil-axis-range"><span>{max} {unit}</span><span>0</span></div>
+      <div className="coil-axis-range"><span>{max}</span><span>0</span></div>
       <div className="coil-plot">
         <svg viewBox={`0 0 ${plotSize} ${traceHeight + 10}`} preserveAspectRatio="none">
           <path d={ticks.map(tick => `M${traceX(tick)} 5V${traceHeight + 5}`).join(" ")} className="coil-gridline" />
@@ -142,7 +151,7 @@ export function InductorTrace() {
   const time = decimal(tick / 100, 2);
   return <section className="coil-bench" aria-labelledby={title} data-nodrag>
     <header className="coil-header">
-      <div><h3 id={title}>После замыкания</h3><p>Источник 6 В · сопротивление 3 Ом</p></div>
+      <div><h3 id={title}>После замыкания</h3><p>Источник 6 В и резистор 3 Ом</p></div>
       <img src="/art/lesson-plates/coil.webp" className="coil-prop" width="91" height="46" alt="" />
     </header>
     <div className="coil-screen">
@@ -156,10 +165,10 @@ export function InductorTrace() {
         <Slider className="coil-slider" min={0} max={tMax} step={1} value={[tick]} onValueChange={([value]) => setTick(value)}
           thumbProps={{"aria-labelledby":timeLabel,"aria-valuetext":`${time} с, ток ${decimal(sample.current, 2)} А, модуль ЭДС ${decimal(sample.emfMagnitude, 2)} В`}} />
       </div>
-      <ToggleGroup type="single" className="coil-options" value={coil} onValueChange={value => { if (value) setCoil(value); }} aria-label="Индуктивность катушки">
-        <ToggleGroupItem value="0.6">0,6 Гн</ToggleGroupItem>
-        <ToggleGroupItem value="1.2">1,2 Гн</ToggleGroupItem>
-      </ToggleGroup>
+      <RadioGroup className="coil-options" value={coil} onValueChange={setCoil} aria-label="Индуктивность катушки">
+        <RadioGroupItem value="0.6">0,6 Гн</RadioGroupItem>
+        <RadioGroupItem value="1.2">1,2 Гн</RadioGroupItem>
+      </RadioGroup>
     </div>
     <p className="coil-instruction">Оставь время прежним и поменяй катушку. С какой ток растёт медленнее?</p>
   </section>;
@@ -171,6 +180,7 @@ export function AccommodationScene({ figure }) {
   return <div className="focus-bench" data-far={lookFar} data-nodrag>
     <div className="focus-picture">
       <LessonArtwork art={figure.near} sizes={pictureSizes} decorative={lookFar} />
+      <LessonArtwork art={figure.near} className="focus-near-detail" sizes={pictureSizes} decorative />
       <LessonArtwork art={figure.far} className="focus-far" sizes={pictureSizes} decorative={!lookFar} />
     </div>
     <div className="focus-footer">

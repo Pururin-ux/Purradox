@@ -1,0 +1,11 @@
+.forces-study { width:min(100%, 430px); margin-inline:auto; text-align:center; }
+.forces-study .lesson-experiment-options { justify-content:center; }
+.forces-study .lesson-experiment-options button { white-space:normal; line-height:1.25; }
+.forces-study .lesson-experiment-result { min-height:3em; display:grid; align-items:center; line-height:1.5; }
+.forces-study .forces-vectors { filter:drop-shadow(0 0 1px var(--fig-paper)); }
+
+@media (prefers-reduced-motion:no-preference) {
+  .forces-study .fig-prop { transition:opacity 220ms ease; }
+  .forces-study .forces-vectors { animation:forces-appear 220ms ease-out; }
+  @keyframes forces-appear { from { opacity:0; } to { opacity:1; } }
+}

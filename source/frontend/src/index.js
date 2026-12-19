@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/index.css";
 import App from "@/App";
 import { prefetchStudyPage } from "@/lib/hooks";
-import { prepareInitialRoute } from "@/variants/a/VariantA";
+import { prepareInitialRoute } from "@/app/AppRoutes";
 import { LoadingA } from "@/variants/a/ShellA";
 
 const queryClient = new QueryClient({

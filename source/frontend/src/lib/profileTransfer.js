@@ -42,8 +42,11 @@ function validDraft(key, raw) {
   return match[1] === "lesson"
     ? text(draft.cardId, 150) && text(draft.guess, 6) && record(draft.quiz)
       && count(draft.quiz.idx) && results(draft.quiz.results, true)
+      && (draft.experimentObservations === undefined || ids(draft.experimentObservations))
     : text(draft.taskId, 150) && count(draft.level) && draft.level <= 3
       && results(draft.results, false) && entries(draft.helpUsed, used => used === true)
+      && (draft.openedHints === undefined || entries(draft.openedHints, opened => opened === true))
+      && (draft.helpSources === undefined || entries(draft.helpSources, source => source === "hint" || source === "solution"))
       && (draft.firstResults === undefined || entries(draft.firstResults, value => typeof value === "boolean"));
 }
 
@@ -85,7 +88,8 @@ export function prepareProfileExport(store, game, dateKey) {
   const skippedDrafts = entries.length - Object.keys(drafts).length;
   const json = JSON.stringify({ app: APP, schema: 1, exportedAt: new Date().toISOString(), game, drafts });
   if (bytes(json) > MAX_PROFILE_BYTES) return { ok: false, error: sizeError };
-  return { ok: true, json, code: checksum(json), filename: "purradox-profile-" + dateKey + ".json", summary: summary(game, drafts), skippedDrafts };
+  return { ok: true, json, code: checksum(json), filename: "purradox-profile-" + dateKey + ".json",
+    summary: summary(game, drafts), skippedDrafts, profile: { nickname: game.nickname, avatar: game.avatar } };
 }
 
 export function replaceProfile(file, { replace, base, load, validGame, initial }) {
@@ -102,6 +106,7 @@ export function replaceProfile(file, { replace, base, load, validGame, initial }
 
   let storage, damagedActive;
   const incoming = summary(payload.game, drafts);
+  const profile = { avatar: payload.game.avatar ?? initial.avatar, nickname: payload.game.nickname ?? initial.nickname };
   try {
     storage = base();
     const target = importTarget(storage);
@@ -124,7 +129,9 @@ export function replaceProfile(file, { replace, base, load, validGame, initial }
     const confirmation = target.stamp;
     if ((hasData || replace !== undefined) && replace !== confirmation) {
       return { ok: false, needsConfirm: true, confirmation, damaged,
-        current: game ? summary(game, target.drafts) : null, summary: incoming };
+        current: game ? summary(game, target.drafts) : null,
+        currentProfile: game ? { nickname: game.nickname, avatar: game.avatar } : null,
+        summary: incoming, code: checksum(file), profile };
     }
     if (importTarget(storage).stamp !== confirmation) return { ok: false, error: CONFLICT };
     damagedActive = damaged ? target.activeRaw : null;
@@ -132,6 +139,5 @@ export function replaceProfile(file, { replace, base, load, validGame, initial }
 
   try { activateProfile(storage, JSON.stringify(payload.game), drafts, damagedActive); }
   catch { return { ok: false, error: WRITE }; }
-  return { ok: true, summary: incoming, code: checksum(file),
-    profile: { avatar: payload.game.avatar ?? initial.avatar, nickname: payload.game.nickname ?? initial.nickname } };
+  return { ok: true, summary: incoming, code: checksum(file), profile };
 }

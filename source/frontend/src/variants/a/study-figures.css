@@ -1,0 +1,16 @@
+/* Фигурные схемы уроков, тренажёра и ЦТ подключаются одним списком и в одном
+   порядке: иначе асинхронные чанки получают разный порядок каскада
+   (mini-css-extract: Conflicting order). Стили грузятся вместе с чанком фигур,
+   а не с первого экрана. */
+@import "./elasticity-and-friction.css";
+@import "./electric-studies.css";
+@import "./fluid-scenes.css";
+@import "./gas-studies.css";
+@import "./gravity-scenes.css";
+@import "./lift-scenes.css";
+@import "./optical-paper.css";
+@import "./oscillation-studies.css";
+@import "./phase-studies.css";
+@import "./signed-velocity-plot.css";
+@import "./thermal-studies.css";
+@import "./wave-studies.css";

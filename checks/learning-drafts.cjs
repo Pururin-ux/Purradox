@@ -85,24 +85,33 @@ if (!process.argv[2]) {
   });
 }
 
-test('lesson resumes the actual card and guess after remount', async () => {
+test('lesson preserves the page and quiz input of a pre-redesign draft without showing the old guess', async () => {
   const data = { ...lesson, blocks: [
-    { id: 'hook', kind: 'hook', title: 'Прогноз', paragraphs: [], question: 'Сколько?', unit: 'м' },
+    { id: 'hook', kind: 'hook', title: 'Разгон', paragraphs: ['Поезд трогается.'] },
     { id: 'idea', kind: 'text', title: 'Ускорение', paragraphs: [] },
     { id: 'check', kind: 'check' },
   ] };
   await withPage('lesson', true, async h => {
     await h.render();
     await click(h, 'lesson-next-btn');
-    await enter(field(h, 'lesson-guess-input'), '27');
+    assert.equal(field(h, 'lesson-guess-input'), null);
     await click(h, 'lesson-next-btn');
     assert.equal(field(h, 'lesson-card-counter').textContent, '3/5');
+    const storage = dom.window.localStorage;
+    const store = createLearningDraftStore('lesson', data.slug, data, storage);
+    assert.equal(store.saved.cardId, 'idea');
+    const oldDraft = { ...store.saved, guess: '27', answers: { q1: { input: '12', choice: null } } };
+    assert.equal(store.write(oldDraft), null);
     await h.remount();
     assert.ok(field(h, 'draft-resume'));
     await click(h, 'draft-resume-btn');
     assert.equal(field(h, 'lesson-card-counter').textContent, '3/5');
     await click(h, 'lesson-prev-btn');
-    assert.equal(field(h, 'lesson-guess-input').value, '27');
+    assert.match(field(h, 'lesson-card-hook').textContent, /Поезд трогается/);
+    assert.equal(field(h, 'lesson-guess-input'), null);
+    assert.doesNotMatch(field(h, 'lesson-card-hook').textContent, /27|[Пп]рогноз/);
+    await click(h, 'lesson-section-check');
+    assert.equal(field(h, 'lesson-q1-input').value, '12');
     assert.equal(h.state.posts.length, 0);
   }, { data });
 });
@@ -266,6 +275,61 @@ for (const fromReview of [false, true]) {
   });
 }
 
+for (const [label, fromGroup, toGroup, transfers] of [
+  ['only a shared lesson block', undefined, undefined, false],
+  ['different practice groups', 'equal-distances', 'equal-times', false],
+  ['the same explicit practice group', 'equal-distances', 'equal-distances', true],
+]) {
+  test(`a trainer transfer link honors ${label}`, async () => {
+    const origin = 'review-topic:t1', target = 'review-topic:t2';
+    const base = { ...trainer.tasks[0], lessonBlock: 'average' };
+    const data = { ...trainer, tasks: [
+      { ...base, id: origin, practiceGroup: fromGroup },
+      { ...base, id: target, practiceGroup: toGroup, code: 'В2' },
+    ] };
+    const gameSave = { mistakes: [origin], learningChecks: {
+      [origin]: { checkedAt: Date.now() - 1000, attemptId: 'older-mistake', lessonBlock: 'average', method: 'wrong' },
+    } };
+    const query = new URLSearchParams({ task: target, transfer: origin });
+    await withPage('trainer', true, async h => {
+      await h.render();
+      await enter(field(h, `trainer-${target}-input`), '7');
+      await click(h, `trainer-${target}-check-btn`);
+      const save = () => JSON.parse(dom.window.localStorage.getItem('kvant_game_v1'));
+      await h.waitFor(() => save().learningChecks?.[target]?.method === 'independent');
+      assert.equal(save().mistakes.includes(origin), !transfers);
+    }, { data, realGame: true, gameSave, entry: `/trainer/review-topic?${query}` });
+  });
+}
+
+for (const [label, targetTopic, transfers] of [
+  ['joins tasks that open different theory cards', 'second', true],
+  ['separates tasks of another topic', 'third', false],
+]) {
+  test(`a trainer transfer follows the practice topic: it ${label}`, async () => {
+    const origin = 'review-topic:t1', target = 'review-topic:t2';
+    const base = { ...trainer.tasks[0], practiceGroup: 'net-force' };
+    const data = { ...trainer, tasks: [
+      { ...base, id: origin, lessonBlock: 'net', practiceTopic: 'second' },
+      { ...base, id: target, lessonBlock: 'coupled', practiceTopic: targetTopic, code: 'В2' },
+    ] };
+    // Saved before the lesson was split into finer cards: the stamp holds the card both tasks opened then.
+    const gameSave = { mistakes: [origin], learningChecks: {
+      [origin]: { checkedAt: Date.now() - 1000, attemptId: 'older-mistake', lessonBlock: 'second', method: 'wrong' },
+    } };
+    const query = new URLSearchParams({ task: target, transfer: origin });
+    await withPage('trainer', true, async h => {
+      await h.render();
+      await enter(field(h, `trainer-${target}-input`), '7');
+      await click(h, `trainer-${target}-check-btn`);
+      const save = () => JSON.parse(dom.window.localStorage.getItem('kvant_game_v1'));
+      await h.waitFor(() => save().learningChecks?.[target]?.method === 'independent');
+      assert.equal(save().learningChecks[target].lessonBlock, targetTopic);
+      assert.equal(save().mistakes.includes(origin), !transfers);
+    }, { data, realGame: true, gameSave, entry: `/trainer/review-topic?${query}` });
+  });
+}
+
 test('later review success is visible in the trainer while preserving its earlier attempt', async () => {
   const id = 'review-topic:t1';
   const other = 'review-topic:t2';
@@ -322,3 +386,58 @@ test('a visible stale-tab warning keeps both the typed answer and newer stored d
     assert.equal(dom.window.localStorage.getItem(other.key), raw);
   });
 });
+
+for (const retry of [false, true]) {
+  test(`checked quiz keeps the attempt and refreshes the explanation in ${retry ? 'review' : 'the lesson'}`, async t => {
+    if (retry) t.mock.method(dom.window, 'scrollTo', () => {});
+    const id = 'review-topic:q1';
+    const _assessment = { revision: 'same-answer', draftRevision: 'same-draft', legacy: {} };
+    const version = feedbackVersion => ({ ...lesson, description: 'Вопрос из урока', _assessment, quiz: [{ ...lesson.quiz[0], id, feedbackVersion }] });
+    const reviewItems = [];
+    const entry = retry ? '/lesson/review-topic?question=' + id : '/lesson/review-topic';
+    await withPage('lesson', true, async h => {
+      const prefix = (retry ? 'retry-' : 'lesson-') + id;
+      await h.render();
+      if (!retry) await click(h, 'lesson-next-btn');
+      await enter(field(h, prefix + '-input'), '11');
+      h.state.response = { correct: false, answer: 7, explanation: 'Первое объяснение' };
+      await click(h, prefix + '-check-btn');
+      assert.match(h.host.textContent, /Первое объяснение/);
+      assert.equal(h.state.reviewPosts.length, 0);
+      const key = learningDraftKey('lesson', retry ? 'review-topic-q1' : 'review-topic', h.data);
+      const attempt = () => JSON.parse(dom.window.localStorage.getItem(key)).value.quiz.results[id];
+      const original = attempt();
+      for (const tag of ['second', 'third']) {
+        const explanation = 'Новое объяснение ' + tag;
+        reviewItems[0] = { id: 'quiz:' + id, feedbackVersion: tag, explanation };
+        await act(async () => { h.client.setQueryData(h.key, version(tag)); await tick(); });
+        await h.waitFor(() => h.host.textContent.includes(explanation));
+        assert.deepEqual(h.state.reviewPosts.at(-1), { ids: ['quiz:' + id] });
+        assert.doesNotMatch(h.host.textContent, /Первое объяснение/);
+        assert.deepEqual(attempt(), original);
+      }
+      assert.equal(h.state.reviewPosts.length, 2);
+      // The server might still be on 'third'. Never attach that reply to 'fourth'.
+      await act(async () => { h.client.setQueryData(h.key, version('fourth')); await tick(); });
+      await h.waitFor(() => h.host.textContent.includes('из прежней версии'));
+      assert.match(h.host.textContent, /Первое объяснение/);
+      assert.doesNotMatch(h.host.textContent, /Новое объяснение third/);
+      const button = text => [...h.host.querySelectorAll('button')].find(el => el.textContent === text);
+      reviewItems[0] = { id: 'quiz:' + id, feedbackVersion: 'fourth', explanation: 'Ещё одно обновление' };
+      let release;
+      h.state.holdReview = new Promise(resolve => { release = resolve; });
+      await act(async () => { button('Обновить пояснение').click(); await tick(); });
+      if (retry) await act(async () => { button('Попробовать ещё раз').click(); await tick(); });
+      await act(async () => { release(); await tick(); });
+      await h.waitFor(() => !h.client.isFetching());
+      if (retry) {
+        assert.ok(field(h, prefix + '-check-btn'));
+        assert.doesNotMatch(h.host.textContent, /Ещё одно обновление|Первое объяснение/);
+      } else {
+        await h.waitFor(() => h.host.textContent.includes('Ещё одно обновление'));
+        assert.deepEqual(attempt(), original);
+      }
+      assert.equal(h.state.posts.length, 1);
+    }, { entry, data: version(undefined), reviewItems });
+  });
+}
